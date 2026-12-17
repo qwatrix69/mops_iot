@@ -33,7 +33,7 @@
 В [тексте задания](task.md) названы PostgreSQL и Grafana, на [схеме](image.png) — Prometheus и Grafana. Для первой версии приоритет отдаём тексту.
 
 1. Сервисы публикуют метрики на `/metrics` через `github.com/prometheus/client_golang/prometheus/promhttp`.
-2. Telegraf опрашивает сервисы через [inputs.prometheus](https://docs.influxdata.com/telegraf/v1/input-plugins/prometheus/) и записывает временные ряды в PostgreSQL 17 через [outputs.postgresql](https://docs.influxdata.com/telegraf/v1/output-plugins/postgresql/).
+2. Telegraf опрашивает постоянно работающие сервисы через [inputs.prometheus](https://docs.influxdata.com/telegraf/v1/input-plugins/prometheus/). Для запускаемого по запросу симулятора используется `inputs.exec` с парсером Prometheus. Агент записывает временные ряды в PostgreSQL 17 через [outputs.postgresql](https://docs.influxdata.com/telegraf/v1/output-plugins/postgresql/).
 3. Grafana читает PostgreSQL. Отображаем скорость приёма, число ошибок, размер очереди отправки и срабатывания по виду правила. Пакеты и оповещения остаются в MongoDB.
 
 Для ELK используем `log/slog` с `slog.NewJSONHandler`. Сервисы пишут по одной записи на строку в отдельные файлы общего тома. Logstash читает их и отправляет в Elasticsearch. В Kibana ищем путь пакета по `packetId`. Для Elasticsearch, Logstash и Kibana выбираем одинаковую версию Elastic Stack при сборке.
@@ -46,6 +46,6 @@
 | Качество кода | `gofmt`, `go vet ./...`, golangci-lint с правилами `depguard` для контроля импортов между слоями |
 | Тесты | `testing`, табличные тесты, `httptest`, проверка конкурентного доступа через `go test -race ./...` в Linux с cgo и компилятором C |
 | Сборка | Из корня модуля `go build ./services/...` для проверки сборки всех программ. Для образа каждого сервиса собираем отдельный бинарный файл. |
-| Развёртывание | Многоэтапная сборка Docker из корня репозитория. Базовая система в Docker Compose, дополнительные профили `metrics` и `logs` для демонстрации. |
+| Развёртывание | Многоэтапная сборка Docker из корня репозитория. Базовая система в Docker Compose, дополнительные профили `metrics` и `simulation`. Профиль журналирования запланирован. |
 
 Версии модулей зафиксированы в go.mod и go.sum, теги образов — в Compose и Dockerfile. Проверка готовности включает [сценарий из 22 пакетов](scenarios.md), повтор доставки, восстановление после сбоя и измерение фактической скорости при 100 устройствах по 1 Гц.
