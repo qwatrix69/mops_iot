@@ -100,7 +100,7 @@ func (c *Consumer) consume(ctx context.Context, url string) error {
 	for delivery := range deliveries {
 		p, err := decode(c.schema, delivery.Body)
 		if err != nil {
-			slog.Warn("rejecting invalid telemetry", "error", err)
+			slog.Warn("rejecting invalid telemetry", "action", "delivery.invalid", "queue", Queue)
 			c.record("invalid")
 			if err = delivery.Reject(false); err != nil {
 				return err
@@ -111,6 +111,7 @@ func (c *Consumer) consume(ctx context.Context, url string) error {
 		if err != nil {
 			// Closing the channel requeues the outstanding delivery after a failed commit.
 			c.record("error")
+			slog.Error("evaluation failed", "action", "delivery.failed", "packetId", p.PacketID, "deviceId", p.Device, "sequence", p.Sequence, "error", err)
 			return err
 		}
 		if result != application.Completed && result != application.Deferred {
@@ -120,7 +121,7 @@ func (c *Consumer) consume(ctx context.Context, url string) error {
 			return err
 		}
 		c.record(string(result))
-		slog.Debug("processed telemetry", "packetId", p.PacketID, "deviceId", p.Device, "sequence", p.Sequence, "result", result)
+		slog.Info("processed telemetry", "action", "delivery.processed", "packetId", p.PacketID, "deviceId", p.Device, "sequence", p.Sequence, "result", result)
 	}
 	return errors.New("delivery stream closed")
 }

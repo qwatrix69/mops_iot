@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/qwatrix69/mops_iot/internal/health"
+	"github.com/qwatrix69/mops_iot/internal/logging"
 	"github.com/qwatrix69/mops_iot/internal/metrics"
 	"github.com/qwatrix69/mops_iot/services/rule-engine/internal/adapters/inbound/rabbitmq"
 	"github.com/qwatrix69/mops_iot/services/rule-engine/internal/adapters/outbound/config"
@@ -20,10 +21,13 @@ import (
 )
 
 func main() {
+	closeLog := logging.Configure("rule-engine")
 	if err := run(); err != nil {
 		slog.Error("rule engine stopped", "error", err)
+		closeLog()
 		os.Exit(1)
 	}
+	closeLog()
 }
 
 func env(name, fallback string) string {
