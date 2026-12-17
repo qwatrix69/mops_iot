@@ -32,7 +32,9 @@ func isolatedCompose(t *testing.T) func(...string) string {
 		}
 		return strings.TrimSpace(string(out))
 	}
-	t.Cleanup(func() { compose("down", "--volumes", "--timeout", "5") })
+	t.Cleanup(func() {
+		compose("--profile", "logs", "--profile", "simulation", "down", "--volumes", "--timeout", "10")
+	})
 	t.Cleanup(func() {
 		if t.Failed() {
 			t.Log(compose("logs", "--tail", "20"))
