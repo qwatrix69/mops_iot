@@ -1,6 +1,8 @@
 FROM golang:1.27.5-alpine AS build
 WORKDIR /src
 COPY go.mod go.sum ./
+RUN go mod download
+COPY internal/metrics ./internal/metrics
 COPY internal/health ./internal/health
 COPY services/data-simulator ./services/data-simulator
 RUN CGO_ENABLED=0 go build -trimpath -o /simulator ./services/data-simulator/cmd/simulator

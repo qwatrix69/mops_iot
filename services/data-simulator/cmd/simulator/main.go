@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/qwatrix69/mops_iot/internal/health"
+	"github.com/qwatrix69/mops_iot/internal/metrics"
 	"github.com/qwatrix69/mops_iot/services/data-simulator/internal/adapters/outbound/httpclient"
 	"github.com/qwatrix69/mops_iot/services/data-simulator/internal/application"
 	"github.com/qwatrix69/mops_iot/services/data-simulator/internal/domain"
@@ -39,6 +40,7 @@ func run() error {
 	parallel := flag.Int("parallel", 32, "maximum concurrent requests")
 	retries := flag.Int("retries", 4, "additional attempts for temporary errors")
 	timeout := flag.Duration("timeout", 12*time.Second, "timeout per HTTP attempt")
+	grace := flag.Duration("metrics-grace", 0, "retain final metrics after a finite run")
 	flag.Parse()
 	if err := plan.Validate(); err != nil {
 		return err
@@ -51,12 +53,23 @@ func run() error {
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
 	done := make(chan error, 1)
+	mux := health.Routes("data-simulator")
+	m := metrics.Attach(mux, "data-simulator")
+	m.Init("send", "accepted", "rejected", "temporary_error")
+	m.Set("target_per_second", float64(plan.Devices)*plan.Hz)
+	m.Set("devices", float64(plan.Devices))
 	go func() {
-		done <- health.Serve(ctx, "data-simulator", *addr)
+		done <- health.ServeHTTP(ctx, "data-simulator", *addr, mux)
 		cancel()
 	}()
-	sim := application.Simulator{Sink: sink, Parallel: *parallel, Retries: *retries}
+	sim := application.Simulator{Sink: observedSink{sink, m}, Parallel: *parallel, Retries: *retries}
 	stats, err := sim.Run(ctx, plan)
+	if *grace > 0 {
+		select {
+		case <-ctx.Done():
+		case <-time.After(*grace):
+		}
+	}
 	cancel()
 	if serverErr := <-done; serverErr != nil {
 		return serverErr
