@@ -77,6 +77,7 @@ func (h handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	receipt, err := h.acceptor.AcceptTelemetry(r.Context(), domain.Packet{ID: req.PacketID, Device: req.DeviceID, MeasuredAt: req.MeasuredAt, Measurements: req.Measurements})
 	switch {
 	case errors.Is(err, domain.ErrConflict):
+		slog.Warn("packet ID conflict", "action", "telemetry.conflict", "packetId", req.PacketID, "deviceId", req.DeviceID)
 		http.Error(w, "packet ID conflict", 409)
 		return
 	case errors.Is(err, domain.ErrInvalid):
@@ -88,6 +89,11 @@ func (h handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
+	action := "telemetry.accepted"
+	if receipt.Duplicate {
+		action = "telemetry.duplicate"
+	}
+	slog.Info("telemetry receipt", "action", action, "packetId", req.PacketID, "deviceId", req.DeviceID, "sequence", receipt.Sequence)
 	if !receipt.Duplicate {
 		w.WriteHeader(http.StatusCreated)
 	}

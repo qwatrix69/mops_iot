@@ -1,6 +1,7 @@
 package main
 
 import (
+	"log/slog"
 	"net/http"
 	"time"
 
@@ -23,6 +24,9 @@ func observeHTTP(m *metrics.Registry, next http.Handler) http.Handler {
 		recorder := &statusWriter{w, http.StatusOK}
 		next.ServeHTTP(recorder, r)
 		code := recorder.code
+		if code >= 400 && code != 409 && code != 503 {
+			slog.Warn("invalid telemetry request", "action", "telemetry.invalid", "status", code)
+		}
 		switch {
 		case code == 201:
 			result = "created"

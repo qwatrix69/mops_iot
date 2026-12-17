@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/qwatrix69/mops_iot/internal/health"
+	"github.com/qwatrix69/mops_iot/internal/logging"
 	"github.com/qwatrix69/mops_iot/internal/metrics"
 	"github.com/qwatrix69/mops_iot/services/iot-controller/internal/adapters/inbound/httpapi"
 	"github.com/qwatrix69/mops_iot/services/iot-controller/internal/adapters/outbound/mongodb"
@@ -20,10 +21,13 @@ import (
 )
 
 func main() {
+	closeLog := logging.Configure("iot-controller")
 	if err := run(); err != nil {
 		slog.Error("iot-controller stopped", "error", err)
+		closeLog()
 		os.Exit(1)
 	}
+	closeLog()
 }
 
 func env(key, fallback string) string {

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"time"
 
 	"github.com/qwatrix69/mops_iot/services/iot-controller/internal/domain"
@@ -61,7 +62,10 @@ func (p *Publisher) Publish(ctx context.Context, event domain.AcceptedPacket) (e
 	// Never reuse a channel after a timeout: a late confirmation belongs to the old delivery.
 	defer func() {
 		if err != nil {
+			slog.Warn("publish failed", "action", "outbox.failed", "packetId", event.ID, "deviceId", event.Device, "sequence", event.Sequence, "error", err)
 			p.Close()
+		} else {
+			slog.Info("broker confirmed delivery", "action", "outbox.published", "packetId", event.ID, "deviceId", event.Device, "sequence", event.Sequence)
 		}
 	}()
 	if p.channel == nil {
