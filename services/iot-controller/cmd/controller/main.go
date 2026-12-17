@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/qwatrix69/mops_iot/internal/health"
+	"github.com/qwatrix69/mops_iot/internal/metrics"
 	"github.com/qwatrix69/mops_iot/services/iot-controller/internal/adapters/inbound/httpapi"
 	"github.com/qwatrix69/mops_iot/services/iot-controller/internal/adapters/outbound/mongodb"
 	"github.com/qwatrix69/mops_iot/services/iot-controller/internal/adapters/outbound/rabbitmq"
@@ -52,13 +53,16 @@ func run() error {
 		return err
 	}
 	mux := health.Routes("iot-controller")
-	mux.Handle("POST /v1/telemetry", api)
+	m := metrics.Attach(mux, "iot-controller")
+	m.Init("relay", "published", "error")
+	mux.Handle("POST /v1/telemetry", observeHTTP(m, api))
+	go m.Poll(ctx, "outbox", store.Backlog)
 	publisher := &rabbitmq.Publisher{URL: env("AMQP_URL", "amqp://mops:mops-local@127.0.0.1:5672/")}
 	defer publisher.Close()
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		relay(ctx, application.Relay{Outbox: store, Publisher: publisher})
+		relay(ctx, application.Relay{Outbox: store, Publisher: publisher}, m)
 	}()
 	err = health.ServeHTTP(ctx, "iot-controller", *addr, mux)
 	stop()
@@ -66,12 +70,16 @@ func run() error {
 	return err
 }
 
-func relay(ctx context.Context, worker application.Relay) {
+func relay(ctx context.Context, worker application.Relay, m *metrics.Registry) {
 	const limit = 64
 	for ctx.Err() == nil {
 		n, err := worker.PublishPending(ctx, limit)
+		m.Add("relay", "published", float64(n))
 		delay := 200 * time.Millisecond
 		if err != nil {
+			if ctx.Err() == nil {
+				m.Add("relay", "error", 1)
+			}
 			slog.Warn("outbox delivery postponed", "error", err)
 			delay = 2 * time.Second
 		} else if n == limit {

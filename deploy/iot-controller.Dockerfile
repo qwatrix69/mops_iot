@@ -4,6 +4,7 @@ COPY go.mod go.sum ./
 RUN go mod download
 COPY docs/contracts ./docs/contracts
 COPY internal/health ./internal/health
+COPY internal/metrics ./internal/metrics
 COPY services/iot-controller ./services/iot-controller
 RUN CGO_ENABLED=0 go build -trimpath -o /controller ./services/iot-controller/cmd/controller
 

@@ -16,6 +16,11 @@ type Store struct {
 	streams, packets, outbox *mongo.Collection
 }
 
+func (s *Store) Backlog(ctx context.Context) (float64, error) {
+	n, err := s.outbox.CountDocuments(ctx, bson.M{}, options.Count().SetHint("_id_"))
+	return float64(n), err
+}
+
 type document struct {
 	ID           string             `bson:"_id"`
 	PacketID     string             `bson:"packetId"`
