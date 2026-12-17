@@ -1,0 +1,13 @@
+[[rules]]
+id = "instant-a"
+device = "42"
+field = "A"
+threshold = 5.0
+required = 1
+
+[[rules]]
+id = "streak-a"
+device = "42"
+field = "A"
+threshold = 5.0
+required = 10
