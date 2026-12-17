@@ -1,0 +1,9 @@
+apiVersion: 1
+providers:
+  - name: mops
+    type: file
+    folder: МОПС
+    updateIntervalSeconds: 15
+    allowUiUpdates: false
+    options:
+      path: /etc/grafana/dashboards
