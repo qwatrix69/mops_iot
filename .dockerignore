@@ -4,3 +4,4 @@
 !docs/contracts/**
 !internal/health/**
 !services/rule-engine/**
+!services/iot-controller/**
