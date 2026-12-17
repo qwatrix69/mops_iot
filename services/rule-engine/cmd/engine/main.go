@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/qwatrix69/mops_iot/internal/health"
+	"github.com/qwatrix69/mops_iot/internal/metrics"
 	"github.com/qwatrix69/mops_iot/services/rule-engine/internal/adapters/inbound/rabbitmq"
 	"github.com/qwatrix69/mops_iot/services/rule-engine/internal/adapters/outbound/config"
 	"github.com/qwatrix69/mops_iot/services/rule-engine/internal/adapters/outbound/mongodb"
@@ -57,11 +58,19 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	engine := application.NewEngine(catalog, store, store)
+	mux := health.Routes("rule-engine")
+	m := metrics.Attach(mux, "rule-engine")
+	m.Init("alert", "instant", "streak")
+	m.Init("delivery", "completed", "deferred", "invalid", "error")
+	m.Set("connected", 0)
+	go m.Poll(ctx, "pending", store.Backlog)
+	go m.Poll(ctx, "oldest_pending_seconds", store.OldestPendingSeconds)
+	engine := application.NewEngine(catalog, observedStore{store, m}, store)
 	consumer, err := rabbitmq.New(engine)
 	if err != nil {
 		return err
 	}
+	consumer.Observe(m)
 	if err = engine.ResumePending(ctx); err != nil {
 		return err
 	}
@@ -86,7 +95,7 @@ func run() error {
 			}
 		}
 	}()
-	err = health.Serve(ctx, "rule-engine", *addr)
+	err = health.ServeHTTP(ctx, "rule-engine", *addr, mux)
 	stop()
 	<-done
 	<-resumeDone
