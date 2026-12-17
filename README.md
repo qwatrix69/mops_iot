@@ -33,6 +33,15 @@ docker compose --profile metrics up -d --build --wait
 
 Откройте [Поток телеметрии](http://127.0.0.1:3000/d/mops-overview/) или [Очереди и ошибки](http://127.0.0.1:3000/d/mops-reliability/). Локальный вход Grafana — `admin` / `mops-local`. Источник PostgreSQL и обе панели загружаются автоматически. Для демонстрации запустите [симулятор](#data-simulator). Он добавит 6 000 пакетов в текущую базу. [Описание метрик и проверка](docs/monitoring.md).
 
+## Централизованные журналы
+
+```sh
+docker compose --profile metrics --profile logs up -d --build
+docker compose --profile logs wait kibana-init
+```
+
+В [Kibana Discover](http://127.0.0.1:5601/app/discover) откройте событие и отфильтруйте записи по полю `packetId`, чтобы увидеть путь пакета от симулятора до Rule Engine. [Формат записей, примеры поиска и сквозной тест](docs/logging.md).
+
 ## Приём телеметрии
 
 После запуска [контроллера](http://127.0.0.1:8080/healthz) отправьте пакет из PowerShell.

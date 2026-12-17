@@ -36,7 +36,7 @@
 2. Telegraf опрашивает постоянно работающие сервисы через [inputs.prometheus](https://docs.influxdata.com/telegraf/v1/input-plugins/prometheus/). Для запускаемого по запросу симулятора используется `inputs.exec` с парсером Prometheus. Агент записывает временные ряды в PostgreSQL 17 через [outputs.postgresql](https://docs.influxdata.com/telegraf/v1/output-plugins/postgresql/).
 3. Grafana читает PostgreSQL. Отображаем скорость приёма, число ошибок, размер очереди отправки и срабатывания по виду правила. Пакеты и оповещения остаются в MongoDB.
 
-Для ELK используем `log/slog` с `slog.NewJSONHandler`. Сервисы пишут по одной записи на строку в отдельные файлы общего тома. Logstash читает их и отправляет в Elasticsearch. В Kibana ищем путь пакета по `packetId`. Для Elasticsearch, Logstash и Kibana выбираем одинаковую версию Elastic Stack при сборке.
+Для [централизованного журналирования](logging.md) используем `log/slog` с `slog.NewJSONHandler` и Elastic Stack 9.3.2. Сервисы пишут по одной записи на строку в отдельные файлы общего тома. Logstash читает их и отправляет в Elasticsearch. В Kibana ищем путь пакета по `packetId`.
 
 ## Разработка и проверка
 
