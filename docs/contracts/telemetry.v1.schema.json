@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Обмен телеметрией v1",
+  "oneOf": [
+    { "$ref": "#/$defs/TelemetryPacket" },
+    { "$ref": "#/$defs/Receipt" },
+    { "$ref": "#/$defs/TelemetryAccepted" }
+  ],
+  "$defs": {
+    "NonBlank": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "UtcTimestamp": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "Sequence": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "TelemetryPacket": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["packetId", "deviceId", "measuredAt", "measurements"],
+      "properties": {
+        "packetId": { "$ref": "#/$defs/NonBlank" },
+        "deviceId": { "$ref": "#/$defs/NonBlank" },
+        "measuredAt": { "$ref": "#/$defs/UtcTimestamp" },
+        "measurements": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "$ref": "#/$defs/NonBlank" },
+          "additionalProperties": { "type": "number" }
+        }
+      }
+    },
+    "Receipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["packetId", "sequence"],
+      "properties": {
+        "packetId": { "$ref": "#/$defs/NonBlank" },
+        "sequence": { "$ref": "#/$defs/Sequence" }
+      }
+    },
+    "TelemetryAccepted": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "sequence", "acceptedAt", "packet"],
+      "properties": {
+        "type": { "const": "TelemetryAccepted.v1" },
+        "sequence": { "$ref": "#/$defs/Sequence" },
+        "acceptedAt": { "$ref": "#/$defs/UtcTimestamp" },
+        "packet": { "$ref": "#/$defs/TelemetryPacket" }
+      }
+    }
+  }
+}

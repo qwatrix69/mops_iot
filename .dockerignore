@@ -1,0 +1,6 @@
+**
+!go.mod
+!go.sum
+!docs/contracts/**
+!internal/health/**
+!services/rule-engine/**

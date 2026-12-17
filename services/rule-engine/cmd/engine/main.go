@@ -1,0 +1,94 @@
+package main
+
+import (
+	"context"
+	"flag"
+	"log/slog"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/qwatrix69/mops_iot/internal/health"
+	"github.com/qwatrix69/mops_iot/services/rule-engine/internal/adapters/inbound/rabbitmq"
+	"github.com/qwatrix69/mops_iot/services/rule-engine/internal/adapters/outbound/config"
+	"github.com/qwatrix69/mops_iot/services/rule-engine/internal/adapters/outbound/mongodb"
+	"github.com/qwatrix69/mops_iot/services/rule-engine/internal/application"
+	"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
+)
+
+func main() {
+	if err := run(); err != nil {
+		slog.Error("rule engine stopped", "error", err)
+		os.Exit(1)
+	}
+}
+
+func env(name, fallback string) string {
+	if v := os.Getenv(name); v != "" {
+		return v
+	}
+	return fallback
+}
+
+func run() error {
+	path := flag.String("rules", "deploy/rules.toml", "path to TOML rules")
+	addr := flag.String("listen", "127.0.0.1:8082", "HTTP listen address")
+	flag.Parse()
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	file, err := os.Open(*path)
+	if err != nil {
+		return err
+	}
+	catalog, err := config.Read(file)
+	file.Close()
+	if err != nil {
+		return err
+	}
+	uri := env("MONGO_URI", "mongodb://127.0.0.1:27017/?replicaSet=rs0&directConnection=true")
+	client, err := mongo.Connect(options.Client().ApplyURI(uri).SetTimeout(10 * time.Second))
+	if err != nil {
+		return err
+	}
+	defer client.Disconnect(context.Background())
+	store, err := mongodb.New(ctx, client.Database(env("MONGO_DATABASE", "mops")))
+	if err != nil {
+		return err
+	}
+	engine := application.NewEngine(catalog, store, store)
+	consumer, err := rabbitmq.New(engine)
+	if err != nil {
+		return err
+	}
+	if err = engine.ResumePending(ctx); err != nil {
+		return err
+	}
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		consumer.Run(ctx, env("AMQP_URL", "amqp://mops:mops-local@127.0.0.1:5672/"))
+	}()
+	resumeDone := make(chan struct{})
+	go func() {
+		defer close(resumeDone)
+		ticker := time.NewTicker(30 * time.Second)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+				if err := engine.ResumePending(ctx); err != nil {
+					slog.Warn("pending retry failed", "error", err)
+				}
+			}
+		}
+	}()
+	err = health.Serve(ctx, "rule-engine", *addr)
+	stop()
+	<-done
+	<-resumeDone
+	return err
+}
