@@ -48,7 +48,7 @@ func ServeHTTP(ctx context.Context, service, addr string, routes http.Handler) e
 	srv := &http.Server{Handler: routes, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 20 * time.Second, IdleTimeout: 30 * time.Second}
 	done := make(chan error, 1)
 	go func() { done <- srv.Serve(listener) }()
-	slog.Info("HTTP server listening", "service", service, "address", listener.Addr())
+	slog.Info("HTTP server listening", "action", "http.started", "address", listener.Addr().String())
 	select {
 	case err := <-done:
 		return err
