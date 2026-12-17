@@ -1,5 +1,18 @@
 name: mops-iot
 services:
+  rule-engine:
+    build:
+      context: .
+      dockerfile: deploy/rule-engine.Dockerfile
+    environment:
+      MONGO_URI: mongodb://mongo:27017/?replicaSet=rs0
+      AMQP_URL: amqp://mops:mops-local@rabbitmq:5672/
+    volumes: ["./deploy/rules.toml:/app/deploy/rules.toml:ro"]
+    ports: ["127.0.0.1:8082:8082"]
+    depends_on:
+      mongo: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+    restart: on-failure:5
   mongo:
     image: mongo:8.0
     command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]

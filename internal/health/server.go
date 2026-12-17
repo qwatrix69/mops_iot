@@ -33,7 +33,11 @@ func Run(service, defaultAddr string) error {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	listener, err := net.Listen("tcp", *addr)
+	return Serve(ctx, service, *addr)
+}
+
+func Serve(ctx context.Context, service, addr string) error {
+	listener, err := net.Listen("tcp", addr)
 	if err != nil {
 		return err
 	}
@@ -45,7 +49,6 @@ func Run(service, defaultAddr string) error {
 	case err := <-done:
 		return err
 	case <-ctx.Done():
-		stop()
 		timeout, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		if err := srv.Shutdown(timeout); err != nil {
