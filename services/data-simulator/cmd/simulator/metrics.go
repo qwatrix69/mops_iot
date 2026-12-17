@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"log/slog"
 
 	"github.com/qwatrix69/mops_iot/internal/metrics"
 	"github.com/qwatrix69/mops_iot/services/data-simulator/internal/application"
@@ -23,5 +24,10 @@ func (s observedSink) Send(ctx context.Context, p domain.Packet) error {
 		result = "temporary_error"
 	}
 	s.metrics.Add("send", result, 1)
+	if err == nil {
+		slog.Info("telemetry acknowledged", "action", "telemetry.sent", "packetId", p.ID, "deviceId", p.Device, "measuredAt", p.MeasuredAt)
+	} else {
+		slog.Warn("telemetry attempt failed", "action", "telemetry.failed", "packetId", p.ID, "deviceId", p.Device, "result", result, "error", err)
+	}
 	return err
 }

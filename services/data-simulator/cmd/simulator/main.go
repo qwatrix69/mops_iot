@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/qwatrix69/mops_iot/internal/health"
+	"github.com/qwatrix69/mops_iot/internal/logging"
 	"github.com/qwatrix69/mops_iot/internal/metrics"
 	"github.com/qwatrix69/mops_iot/services/data-simulator/internal/adapters/outbound/httpclient"
 	"github.com/qwatrix69/mops_iot/services/data-simulator/internal/application"
@@ -19,10 +20,13 @@ import (
 )
 
 func main() {
+	closeLog := logging.Configure("data-simulator")
 	if err := run(); err != nil {
 		slog.Error("data simulator stopped", "error", err)
+		closeLog()
 		os.Exit(1)
 	}
+	closeLog()
 }
 
 func run() error {
@@ -64,6 +68,7 @@ func run() error {
 	}()
 	sim := application.Simulator{Sink: observedSink{sink, m}, Parallel: *parallel, Retries: *retries}
 	stats, err := sim.Run(ctx, plan)
+	slog.Info("simulation finished", "action", "simulation.finished", "sent", stats.Sent, "accepted", stats.Accepted, "failed", stats.Failed, "retries", stats.Retries)
 	if *grace > 0 {
 		select {
 		case <-ctx.Done():
