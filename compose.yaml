@@ -1,5 +1,16 @@
 name: mops-iot
 services:
+  data-simulator:
+    profiles: ["simulation"]
+    build:
+      context: .
+      dockerfile: deploy/data-simulator.Dockerfile
+    environment:
+      TELEMETRY_URL: http://iot-controller:8080/v1/telemetry
+    command: ["-listen", ":8081", "-devices", "100", "-hz", "1", "-samples", "60", "-mode", "demo"]
+    ports: ["127.0.0.1:8081:8081"]
+    depends_on:
+      iot-controller: {condition: service_started}
   iot-controller:
     build:
       context: .

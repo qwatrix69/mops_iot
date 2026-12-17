@@ -5,3 +5,4 @@
 !internal/health/**
 !services/rule-engine/**
 !services/iot-controller/**
+!services/data-simulator/**
