@@ -17,7 +17,7 @@ import (
 )
 
 // All resources, including the volumes removed at cleanup, belong to a fresh project.
-func TestControllerToRules(t *testing.T) {
+func isolatedCompose(t *testing.T) func(...string) string {
 	project := fmt.Sprintf("mops-e2e-%d", time.Now().UnixNano())
 	compose := func(args ...string) string {
 		t.Helper()
@@ -38,6 +38,11 @@ func TestControllerToRules(t *testing.T) {
 			t.Log(compose("logs", "--tail", "20"))
 		}
 	})
+	return compose
+}
+
+func TestControllerToRules(t *testing.T) {
+	compose := isolatedCompose(t)
 	compose("up", "-d", "--wait", "--build", "iot-controller")
 	base := "http://" + compose("port", "iot-controller", "8080")
 	client := http.Client{Timeout: 12 * time.Second}
