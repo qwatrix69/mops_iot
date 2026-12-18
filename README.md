@@ -40,7 +40,7 @@ docker compose --profile metrics --profile logs up -d --build
 docker compose --profile logs wait kibana-init
 ```
 
-В [Kibana Discover](http://127.0.0.1:5601/app/discover) откройте событие и отфильтруйте записи по полю `packetId`, чтобы увидеть путь пакета от симулятора до Rule Engine. [Формат записей, примеры поиска и сквозной тест](docs/logging.md).
+Откройте дашборды [Путь пакета](http://127.0.0.1:5601/app/dashboards#/view/mops-flow), [Ошибки и повторы](http://127.0.0.1:5601/app/dashboards#/view/mops-errors) или [Срабатывания правил](http://127.0.0.1:5601/app/dashboards#/view/mops-rules). В [Kibana Discover](http://127.0.0.1:5601/app/discover) откройте событие и отфильтруйте записи по полю `packetId`, чтобы увидеть путь пакета от симулятора до Rule Engine. [Формат записей, примеры поиска и сквозной тест](docs/logging.md).
 
 ## Приём телеметрии
 
