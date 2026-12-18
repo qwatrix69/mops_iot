@@ -34,6 +34,9 @@ func TestCentralLogging(t *testing.T) {
 	if err := json.NewDecoder(resp.Body).Decode(&view); err != nil || view.Data.Title != "mops-logs-*" || view.Data.TimeFieldName != "@timestamp" {
 		t.Fatalf("Kibana data view: %v %v", err, view)
 	}
+	checkDashboards(t, &client, kibana)
+	stack("run", "--rm", "--no-deps", "-T", "kibana-init")
+	checkDashboards(t, &client, kibana)
 	id := stack("exec", "-T", "mongo", "mongosh", "mops", "--quiet", "--eval", `print(db.packets.findOne({deviceId:"42",sequence:10}).packetId)`)
 	query := "http://localhost:9200/mops-logs-*/_search?q=" + url.QueryEscape("packetId:"+id)
 	expected := map[string]string{
@@ -86,4 +89,66 @@ func TestCentralLogging(t *testing.T) {
 	time.Sleep(5 * time.Second)
 	wait()
 	t.Log("verified six events for", id, "before and after Logstash restart")
+}
+
+// Verify saved object links on a clean installation and after provisioning again.
+func checkDashboards(t *testing.T, client *http.Client, kibana string) {
+	t.Helper()
+	body := `{"type":["dashboard","lens","search"],"includeReferencesDeep":true}`
+	req, err := http.NewRequest(http.MethodPost, kibana+"/api/saved_objects/_export", strings.NewReader(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("kbn-xsrf", "mops")
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := client.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatal(resp.Status)
+	}
+	type ref struct{ Type, ID string }
+	type object struct {
+		Type, ID        string
+		References      []ref
+		Attributes      struct{ PanelsJSON string }
+		MissingRefCount int
+	}
+	objects := map[ref]object{}
+	dec := json.NewDecoder(resp.Body)
+	for dec.More() {
+		var o object
+		if err := dec.Decode(&o); err != nil {
+			t.Fatal(err)
+		}
+		if o.MissingRefCount != 0 {
+			t.Fatal("broken references", o.MissingRefCount)
+		}
+		if o.ID != "" {
+			objects[ref{o.Type, o.ID}] = o
+		}
+	}
+	if len(objects) != 16 {
+		t.Fatalf("expected 3 dashboards, 9 charts, 3 searches and one data view, got %d objects", len(objects))
+	}
+	for _, id := range []string{"mops-flow", "mops-errors", "mops-rules"} {
+		d := objects[ref{"dashboard", id}]
+		var panels []struct{ Type string }
+		if err := json.Unmarshal([]byte(d.Attributes.PanelsJSON), &panels); err != nil || len(panels) != 4 || len(d.References) != 4 {
+			t.Fatalf("invalid panels on %s: %v", id, err)
+		}
+		counts := map[string]int{}
+		for _, r := range d.References {
+			counts[r.Type]++
+			links := objects[r].References
+			if len(links) != 1 || links[0] != (ref{"index-pattern", "mops-logs"}) {
+				t.Fatalf("%v has wrong data view: %v", r, links)
+			}
+		}
+		if counts["lens"] != 3 || counts["search"] != 1 {
+			t.Fatalf("%s: %v", id, counts)
+		}
+	}
 }
