@@ -75,7 +75,11 @@ func (p *Publisher) Publish(ctx context.Context, event domain.AcceptedPacket) (e
 	}
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
-	msg := amqp.Publishing{DeliveryMode: amqp.Persistent, ContentType: "application/json", MessageId: event.ID, Body: body}
+	msg := amqp.Publishing{DeliveryMode: amqp.Persistent, ContentType: "application/json", Body: body}
+	// AMQP shortstr is limited to 255 bytes. The JSON packet ID is authoritative.
+	if len(event.ID) <= 255 {
+		msg.MessageId = event.ID
+	}
 	if err = p.channel.PublishWithContext(ctx, "telemetry", "telemetry.accepted.v1", true, false, msg); err != nil {
 		return err
 	}
