@@ -107,6 +107,10 @@ func TestControllerToRules(t *testing.T) {
 			v = 5
 		}
 		id := fmt.Sprintf("p-%d", n)
+		if n == 10 {
+			// 128 UTF-8 characters exceed the AMQP shortstr limit.
+			id = strings.Repeat("я", 128)
+		}
 		for _, want := range []int{201, 200} {
 			if code, seq := send("42", id, v); code != want || seq != int64(n) {
 				t.Fatalf("packet %d: %d, sequence %d", n, code, seq)
@@ -160,6 +164,9 @@ func TestControllerToRules(t *testing.T) {
 	got := mongo(`print(db.alerts.countDocuments(),db.alerts.countDocuments({ruleId:"instant-a"}),db.alerts.countDocuments({ruleId:"streak-a",sequence:{$in:[10,22]}}),db.pending_packets.countDocuments())`)
 	if got != "23 21 2 0" {
 		t.Fatalf("unexpected alerts or pending packets: %q", got)
+	}
+	if got := mongo(`print(db.alerts.countDocuments({packetId:"я".repeat(128)}))`); got != "2" {
+		t.Fatalf("full packet ID not preserved in both alerts: %s", got)
 	}
 	t.Log("24 unique packets, 21 instant and 2 streak alerts, no pending messages")
 }
