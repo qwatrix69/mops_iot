@@ -20,6 +20,14 @@ services:
       interval: 5s
       timeout: 6s
       retries: 36
+  elasticsearch-init:
+    profiles: ["logs"]
+    image: curlimages/curl:8.14.1
+    networks: [logging]
+    depends_on:
+      elasticsearch: {condition: service_healthy}
+    entrypoint: ["sh", "/config/elasticsearch-init.sh"]
+    volumes: ["./deploy/logging:/config:ro"]
   logstash:
     profiles: ["logs"]
     image: logstash:9.3.2
@@ -28,13 +36,12 @@ services:
     networks: [logging]
     depends_on:
       logs-init: {condition: service_completed_successfully}
-      elasticsearch: {condition: service_healthy}
+      elasticsearch-init: {condition: service_completed_successfully}
     volumes:
       - service-logs:/logs:ro
       - logstash-data:/usr/share/logstash/data
       - ./deploy/logging/logstash.conf:/usr/share/logstash/pipeline/logstash.conf:ro
       - ./deploy/logging/logstash.yml:/usr/share/logstash/config/logstash.yml:ro
-      - ./deploy/logging/template.json:/usr/share/logstash/config/mops-template.json:ro
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost:9600/_node/pipelines/main | grep -q 'main'"]
       interval: 5s
