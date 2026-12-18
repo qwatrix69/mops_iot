@@ -66,10 +66,10 @@ services:
       retries: 48
   kibana-init:
     profiles: ["logs"]
-    image: curlimages/curl:8.14.1
+    image: kibana:9.3.2
     networks: [logging]
-    entrypoint: ["sh", "/init.sh"]
-    volumes: ["./deploy/logging/kibana-init.sh:/init.sh:ro"]
+    entrypoint: ["sh", "/config/kibana-init.sh"]
+    volumes: ["./deploy/logging:/config:ro"]
     depends_on:
       kibana: {condition: service_healthy}
       logstash: {condition: service_healthy}

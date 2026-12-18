@@ -7,3 +7,5 @@ request() {
 }
 request "$api/data_view" -d '{"override":true,"data_view":{"id":"mops-logs","title":"mops-logs-*","name":"МОПС · Журналы сервисов","timeFieldName":"@timestamp","allowNoIndex":true}}' >/dev/null
 request "$api/default" -d '{"data_view_id":"mops-logs","force":true}'
+
+exec /usr/share/kibana/node/glibc-217/bin/node /config/dashboards.mjs
