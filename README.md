@@ -2,6 +2,8 @@
 
 Учебный IoT-проект на Go. [Задание](docs/task.md) · [Модель](docs/domain-model.md) · [Архитектура](docs/architecture.md) · [Стек](docs/stack.md)
 
+Итоговый отчёт — [Word](docs/report.docx) и [Markdown](docs/report.md).
+
 ## Что работает
 
 Data Simulator генерирует показания и отправляет их по HTTP. IoT Controller принимает пакеты и сохраняет их в MongoDB. Rule Engine получает [события телеметрии](docs/contracts.md) через RabbitMQ и сохраняет состояние проверок, отложенные пакеты и оповещения. [Мониторинг](docs/monitoring.md) доступен через профиль `metrics`.
