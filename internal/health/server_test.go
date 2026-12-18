@@ -7,7 +7,7 @@ import (
 )
 
 func TestHealth(t *testing.T) {
-	h := handler("controller")
+	h := Routes("controller")
 	for _, tc := range []struct {
 		method, path string
 		code         int

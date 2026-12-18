@@ -16,7 +16,7 @@ import (
 	"time"
 )
 
-func handler(service string) http.Handler {
+func Routes(service string) *http.ServeMux {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -37,14 +37,18 @@ func Run(service, defaultAddr string) error {
 }
 
 func Serve(ctx context.Context, service, addr string) error {
+	return ServeHTTP(ctx, service, addr, Routes(service))
+}
+
+func ServeHTTP(ctx context.Context, service, addr string, routes http.Handler) error {
 	listener, err := net.Listen("tcp", addr)
 	if err != nil {
 		return err
 	}
-	srv := &http.Server{Handler: handler(service), ReadHeaderTimeout: 5 * time.Second, WriteTimeout: 5 * time.Second, IdleTimeout: 30 * time.Second}
+	srv := &http.Server{Handler: routes, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 20 * time.Second, IdleTimeout: 30 * time.Second}
 	done := make(chan error, 1)
 	go func() { done <- srv.Serve(listener) }()
-	slog.Info("health endpoint listening", "service", service, "address", listener.Addr())
+	slog.Info("HTTP server listening", "action", "http.started", "address", listener.Addr().String())
 	select {
 	case err := <-done:
 		return err

@@ -1,15 +1,159 @@
 name: mops-iot
 services:
+  logs-init:
+    image: busybox:1.37
+    command: ["chown", "65532:65532", "/logs"]
+    volumes: ["service-logs:/logs"]
+  elasticsearch:
+    profiles: ["logs"]
+    image: elasticsearch:9.3.2
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      xpack.ml.enabled: "false"
+      ingest.geoip.downloader.enabled: "false"
+      ES_JAVA_OPTS: "-Xms512m -Xmx512m"
+    networks: [logging]
+    volumes: ["elastic-data:/usr/share/elasticsearch/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS 'http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=3s' | grep -q 'timed_out\":false'"]
+      interval: 5s
+      timeout: 6s
+      retries: 36
+  elasticsearch-init:
+    profiles: ["logs"]
+    image: curlimages/curl:8.14.1
+    networks: [logging]
+    depends_on:
+      elasticsearch: {condition: service_healthy}
+    entrypoint: ["sh", "/config/elasticsearch-init.sh"]
+    volumes: ["./deploy/logging:/config:ro"]
+  logstash:
+    profiles: ["logs"]
+    image: logstash:9.3.2
+    environment:
+      LS_JAVA_OPTS: "-Xms384m -Xmx384m"
+    networks: [logging]
+    depends_on:
+      logs-init: {condition: service_completed_successfully}
+      elasticsearch-init: {condition: service_completed_successfully}
+    volumes:
+      - service-logs:/logs:ro
+      - logstash-data:/usr/share/logstash/data
+      - ./deploy/logging/logstash.conf:/usr/share/logstash/pipeline/logstash.conf:ro
+      - ./deploy/logging/logstash.yml:/usr/share/logstash/config/logstash.yml:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:9600/_node/pipelines/main | grep -q 'main'"]
+      interval: 5s
+      timeout: 5s
+      retries: 36
+  kibana:
+    profiles: ["logs"]
+    image: kibana:9.3.2
+    networks: [logging, default]
+    environment:
+      ELASTICSEARCH_HOSTS: '["http://elasticsearch:9200"]'
+      TELEMETRY_ENABLED: "false"
+      XPACK_FLEET_AGENTS_ENABLED: "false"
+      NODE_OPTIONS: "--max-old-space-size=1024"
+    ports: ["127.0.0.1:5601:5601"]
+    depends_on:
+      elasticsearch: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:5601/api/status >/dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 48
+  kibana-init:
+    profiles: ["logs"]
+    image: kibana:9.3.2
+    networks: [logging]
+    entrypoint: ["sh", "/config/kibana-init.sh"]
+    volumes: ["./deploy/logging:/config:ro"]
+    depends_on:
+      kibana: {condition: service_healthy}
+      logstash: {condition: service_healthy}
+  postgres:
+    image: postgres:17-alpine
+    profiles: ["metrics"]
+    environment:
+      POSTGRES_DB: metrics
+      POSTGRES_PASSWORD: local-postgres
+    volumes:
+      - metrics-data:/var/lib/postgresql/data
+      - ./deploy/monitoring/init.sql:/docker-entrypoint-initdb.d/metrics.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "metrics"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+  telegraf:
+    image: telegraf:1.36
+    profiles: ["metrics"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      iot-controller: {condition: service_started}
+      rule-engine: {condition: service_started}
+    volumes:
+      - ./deploy/monitoring/telegraf.conf:/etc/telegraf/telegraf.conf:ro
+      - ./deploy/monitoring/simulator.sh:/etc/telegraf/simulator.sh:ro
+  grafana:
+    image: grafana/grafana:12.3
+    profiles: ["metrics"]
+    ports: ["127.0.0.1:3000:3000"]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: mops-local
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/dashboards/overview.json
+    depends_on:
+      postgres: {condition: service_healthy}
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./deploy/monitoring/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./deploy/monitoring/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./deploy/monitoring/dashboards:/etc/grafana/dashboards:ro
+  data-simulator:
+    volumes: ["service-logs:/logs"]
+    profiles: ["simulation"]
+    build:
+      context: .
+      dockerfile: deploy/data-simulator.Dockerfile
+    environment:
+      TELEMETRY_URL: http://iot-controller:8080/v1/telemetry
+      MOPS_LOG_DIR: /logs
+    command: ["-listen", ":8081", "-devices", "100", "-hz", "1", "-samples", "60", "-mode", "demo", "-metrics-grace", "5s"]
+    ports: ["127.0.0.1:8081:8081"]
+    depends_on:
+      iot-controller: {condition: service_started}
+      logs-init: {condition: service_completed_successfully}
+  iot-controller:
+    volumes: ["service-logs:/logs"]
+    build:
+      context: .
+      dockerfile: deploy/iot-controller.Dockerfile
+    environment:
+      MOPS_LOG_DIR: /logs
+      MONGO_URI: mongodb://mongo:27017/?replicaSet=rs0
+      AMQP_URL: amqp://mops:mops-local@rabbitmq:5672/
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on:
+      logs-init: {condition: service_completed_successfully}
+      mongo: {condition: service_healthy}
+    restart: on-failure:5
   rule-engine:
     build:
       context: .
       dockerfile: deploy/rule-engine.Dockerfile
     environment:
+      MOPS_LOG_DIR: /logs
       MONGO_URI: mongodb://mongo:27017/?replicaSet=rs0
       AMQP_URL: amqp://mops:mops-local@rabbitmq:5672/
-    volumes: ["./deploy/rules.toml:/app/deploy/rules.toml:ro"]
+    volumes: ["./deploy/rules.toml:/app/deploy/rules.toml:ro", "service-logs:/logs"]
     ports: ["127.0.0.1:8082:8082"]
     depends_on:
+      logs-init: {condition: service_completed_successfully}
       mongo: {condition: service_healthy}
       rabbitmq: {condition: service_healthy}
     restart: on-failure:5
@@ -50,6 +194,14 @@ services:
       timeout: 10s
       retries: 20
       start_period: 15s
+networks:
+  logging:
+    internal: true
 volumes:
+  service-logs:
+  elastic-data:
+  logstash-data:
+  metrics-data:
+  grafana-data:
   mongo-data:
   rabbit-data:

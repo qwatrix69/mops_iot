@@ -1,0 +1,529 @@
+{
+  "uid": "mops-overview",
+  "title": "МОПС · Поток телеметрии",
+  "tags": [
+    "mops",
+    "IoT"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "editable": false,
+  "links": [
+    {
+      "title": "Очереди и ошибки →",
+      "type": "link",
+      "url": "/d/mops-reliability",
+      "keepTime": true
+    }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "title": "Симулятор · подтверждено",
+      "description": "Последнее значение в выбранном интервале. Счётчик обнуляется при перезапуске процесса.",
+      "type": "stat",
+      "datasource": {
+        "type": "postgres",
+        "uid": "mops-pg"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "noValue": "Нет данных",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "light-blue"
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawSql": "SELECT time, counter AS \"Симулятор · подтверждено\"\nFROM mops_events_total\nWHERE $__timeFilter(time) AND service = 'data-simulator' AND operation = 'send' AND result = 'accepted'\nORDER BY time",
+          "rawQuery": true,
+          "format": "time_series",
+          "datasource": {
+            "type": "postgres",
+            "uid": "mops-pg"
+          }
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Принято новых пакетов",
+      "description": "Последнее значение в выбранном интервале. Счётчик обнуляется при перезапуске процесса.",
+      "type": "stat",
+      "datasource": {
+        "type": "postgres",
+        "uid": "mops-pg"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "noValue": "Нет данных",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawSql": "SELECT time, counter AS \"Принято новых пакетов\"\nFROM mops_events_total\nWHERE $__timeFilter(time) AND service = 'iot-controller' AND operation = 'ingest' AND result = 'created'\nORDER BY time",
+          "rawQuery": true,
+          "format": "time_series",
+          "datasource": {
+            "type": "postgres",
+            "uid": "mops-pg"
+          }
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Опубликовано в RabbitMQ",
+      "description": "Последнее значение в выбранном интервале. Счётчик обнуляется при перезапуске процесса.",
+      "type": "stat",
+      "datasource": {
+        "type": "postgres",
+        "uid": "mops-pg"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "noValue": "Нет данных",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawSql": "SELECT time, counter AS \"Опубликовано в RabbitMQ\"\nFROM mops_events_total\nWHERE $__timeFilter(time) AND service = 'iot-controller' AND operation = 'relay' AND result = 'published'\nORDER BY time",
+          "rawQuery": true,
+          "format": "time_series",
+          "datasource": {
+            "type": "postgres",
+            "uid": "mops-pg"
+          }
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Обработано доставок",
+      "description": "Последнее значение в выбранном интервале. Счётчик обнуляется при перезапуске процесса.",
+      "type": "stat",
+      "datasource": {
+        "type": "postgres",
+        "uid": "mops-pg"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "noValue": "Нет данных",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawSql": "SELECT time, counter AS \"Обработано доставок\"\nFROM mops_events_total\nWHERE $__timeFilter(time) AND service = 'rule-engine' AND operation = 'delivery' AND result = 'completed'\nORDER BY time",
+          "rawQuery": true,
+          "format": "time_series",
+          "datasource": {
+            "type": "postgres",
+            "uid": "mops-pg"
+          }
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Прохождение пакетов · в секунду",
+      "description": "Разность соседних показаний, делённая на время между ними. Пропуски свыше 6 секунд исключены.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "postgres",
+        "uid": "mops-pg"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 16,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "min": 0,
+          "noValue": "Нет данных",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 9,
+            "showPoints": "never",
+            "spanNulls": 6500
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawSql": "SELECT time, gauge AS \"План\" FROM mops_state\nWHERE $__timeFilter(time) AND item = 'target_per_second' ORDER BY time",
+          "rawQuery": true,
+          "format": "time_series",
+          "datasource": {
+            "type": "postgres",
+            "uid": "mops-pg"
+          }
+        },
+        {
+          "refId": "B",
+          "rawSql": "WITH samples AS (\n  SELECT time, counter, lag(counter) OVER w AS prev,\n         extract(epoch FROM time - lag(time) OVER w) AS seconds\n  FROM mops_events_total\nWHERE $__timeFilter(time) AND service = 'data-simulator' AND operation = 'send' AND result = 'accepted'\n  WINDOW w AS (ORDER BY time)\n)\nSELECT time, CASE WHEN seconds BETWEEN 1 AND 6 AND counter >= prev THEN (counter - prev) / seconds END AS \"Симулятор\"\nFROM samples ORDER BY time",
+          "rawQuery": true,
+          "format": "time_series",
+          "datasource": {
+            "type": "postgres",
+            "uid": "mops-pg"
+          }
+        },
+        {
+          "refId": "C",
+          "rawSql": "WITH samples AS (\n  SELECT time, counter, lag(counter) OVER w AS prev,\n         extract(epoch FROM time - lag(time) OVER w) AS seconds\n  FROM mops_events_total\nWHERE $__timeFilter(time) AND service = 'iot-controller' AND operation = 'ingest' AND result = 'created'\n  WINDOW w AS (ORDER BY time)\n)\nSELECT time, CASE WHEN seconds BETWEEN 1 AND 6 AND counter >= prev THEN (counter - prev) / seconds END AS \"Контроллер\"\nFROM samples ORDER BY time",
+          "rawQuery": true,
+          "format": "time_series",
+          "datasource": {
+            "type": "postgres",
+            "uid": "mops-pg"
+          }
+        },
+        {
+          "refId": "D",
+          "rawSql": "WITH samples AS (\n  SELECT time, counter, lag(counter) OVER w AS prev,\n         extract(epoch FROM time - lag(time) OVER w) AS seconds\n  FROM mops_events_total\nWHERE $__timeFilter(time) AND service = 'iot-controller' AND operation = 'relay' AND result = 'published'\n  WINDOW w AS (ORDER BY time)\n)\nSELECT time, CASE WHEN seconds BETWEEN 1 AND 6 AND counter >= prev THEN (counter - prev) / seconds END AS \"Публикации\"\nFROM samples ORDER BY time",
+          "rawQuery": true,
+          "format": "time_series",
+          "datasource": {
+            "type": "postgres",
+            "uid": "mops-pg"
+          }
+        },
+        {
+          "refId": "E",
+          "rawSql": "WITH samples AS (\n  SELECT time, counter, lag(counter) OVER w AS prev,\n         extract(epoch FROM time - lag(time) OVER w) AS seconds\n  FROM mops_events_total\nWHERE $__timeFilter(time) AND service = 'rule-engine' AND operation = 'delivery' AND result = 'completed'\n  WINDOW w AS (ORDER BY time)\n)\nSELECT time, CASE WHEN seconds BETWEEN 1 AND 6 AND counter >= prev THEN (counter - prev) / seconds END AS \"Обработка\"\nFROM samples ORDER BY time",
+          "rawQuery": true,
+          "format": "time_series",
+          "datasource": {
+            "type": "postgres",
+            "uid": "mops-pg"
+          }
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Среднее время ответа контроллера",
+      "description": "Время внутри обработчика POST /v1/telemetry, усреднённое за интервал сбора.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "postgres",
+        "uid": "mops-pg"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 4,
+        "w": 8,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "min": 0,
+          "noValue": "Нет данных",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 9,
+            "showPoints": "never",
+            "spanNulls": 6500
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawSql": "WITH samples AS (\n SELECT time, sum(counter) FILTER (WHERE operation='ingest') AS requests,\n        max(counter) FILTER (WHERE operation='latency') AS micros\n FROM mops_events_total WHERE $__timeFilter(time) AND service='iot-controller'\n GROUP BY time\n), changes AS (\n SELECT time, requests-lag(requests) OVER w AS n, micros-lag(micros) OVER w AS elapsed\n FROM samples WINDOW w AS (ORDER BY time)\n)\nSELECT time, CASE WHEN n>0 AND elapsed>=0 THEN elapsed/n/1000 END AS \"HTTP\"\nFROM changes ORDER BY time",
+          "rawQuery": true,
+          "format": "time_series",
+          "datasource": {
+            "type": "postgres",
+            "uid": "mops-pg"
+          }
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Оповещения после записи в MongoDB",
+      "description": "Последнее значение в выбранном интервале. Счётчик обнуляется при перезапуске процесса.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "postgres",
+        "uid": "mops-pg"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "noValue": "Нет данных",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 9,
+            "showPoints": "never",
+            "spanNulls": 6500
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawSql": "SELECT time, counter AS \"Мгновенные\"\nFROM mops_events_total\nWHERE $__timeFilter(time) AND service = 'rule-engine' AND operation = 'alert' AND result = 'instant'\nORDER BY time",
+          "rawQuery": true,
+          "format": "time_series",
+          "datasource": {
+            "type": "postgres",
+            "uid": "mops-pg"
+          }
+        },
+        {
+          "refId": "B",
+          "rawSql": "SELECT time, counter AS \"За серию\"\nFROM mops_events_total\nWHERE $__timeFilter(time) AND service = 'rule-engine' AND operation = 'alert' AND result = 'streak'\nORDER BY time",
+          "rawQuery": true,
+          "format": "time_series",
+          "datasource": {
+            "type": "postgres",
+            "uid": "mops-pg"
+          }
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Доставка и повторы · в секунду",
+      "description": "",
+      "type": "timeseries",
+      "datasource": {
+        "type": "postgres",
+        "uid": "mops-pg"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 13,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "min": 0,
+          "noValue": "Нет данных",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 9,
+            "showPoints": "never",
+            "spanNulls": 6500
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawSql": "WITH samples AS (\n  SELECT time, counter, lag(counter) OVER w AS prev,\n         extract(epoch FROM time - lag(time) OVER w) AS seconds\n  FROM mops_events_total\nWHERE $__timeFilter(time) AND service = 'iot-controller' AND operation = 'ingest' AND result = 'duplicate'\n  WINDOW w AS (ORDER BY time)\n)\nSELECT time, CASE WHEN seconds BETWEEN 1 AND 6 AND counter >= prev THEN (counter - prev) / seconds END AS \"Повторы HTTP\"\nFROM samples ORDER BY time",
+          "rawQuery": true,
+          "format": "time_series",
+          "datasource": {
+            "type": "postgres",
+            "uid": "mops-pg"
+          }
+        },
+        {
+          "refId": "B",
+          "rawSql": "WITH samples AS (\n  SELECT time, counter, lag(counter) OVER w AS prev,\n         extract(epoch FROM time - lag(time) OVER w) AS seconds\n  FROM mops_events_total\nWHERE $__timeFilter(time) AND service = 'rule-engine' AND operation = 'delivery' AND result = 'deferred'\n  WINDOW w AS (ORDER BY time)\n)\nSELECT time, CASE WHEN seconds BETWEEN 1 AND 6 AND counter >= prev THEN (counter - prev) / seconds END AS \"Отложено\"\nFROM samples ORDER BY time",
+          "rawQuery": true,
+          "format": "time_series",
+          "datasource": {
+            "type": "postgres",
+            "uid": "mops-pg"
+          }
+        },
+        {
+          "refId": "C",
+          "rawSql": "WITH samples AS (\n  SELECT time, counter, lag(counter) OVER w AS prev,\n         extract(epoch FROM time - lag(time) OVER w) AS seconds\n  FROM mops_events_total\nWHERE $__timeFilter(time) AND service = 'data-simulator' AND operation = 'send' AND result = 'temporary_error'\n  WINDOW w AS (ORDER BY time)\n)\nSELECT time, CASE WHEN seconds BETWEEN 1 AND 6 AND counter >= prev THEN (counter - prev) / seconds END AS \"Временные ошибки\"\nFROM samples ORDER BY time",
+          "rawQuery": true,
+          "format": "time_series",
+          "datasource": {
+            "type": "postgres",
+            "uid": "mops-pg"
+          }
+        }
+      ]
+    }
+  ]
+}

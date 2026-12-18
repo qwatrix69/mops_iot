@@ -1,0 +1,17 @@
+apiVersion: 1
+datasources:
+  - name: MOPS PostgreSQL
+    uid: mops-pg
+    type: postgres
+    access: proxy
+    url: postgres:5432
+    user: grafana_reader
+    isDefault: true
+    editable: false
+    jsonData:
+      database: metrics
+      sslmode: disable
+      postgresVersion: 1700
+      timescaledb: false
+    secureJsonData:
+      password: local-reader

@@ -1,0 +1,12 @@
+# Used only with a unique project name and the root compose.yaml.
+services:
+  kibana:
+    ports: !override ["127.0.0.1::5601"]
+  mongo:
+    ports: !reset []
+  rabbitmq:
+    ports: !reset []
+  rule-engine:
+    ports: !reset []
+  iot-controller:
+    ports: !override ["127.0.0.1::8080"]

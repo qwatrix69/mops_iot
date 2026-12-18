@@ -4,6 +4,8 @@ COPY go.mod go.sum ./
 RUN go mod download
 COPY docs/contracts ./docs/contracts
 COPY internal/health ./internal/health
+COPY internal/logging ./internal/logging
+COPY internal/metrics ./internal/metrics
 COPY services/rule-engine ./services/rule-engine
 RUN CGO_ENABLED=0 go build -trimpath -o /engine ./services/rule-engine/cmd/engine
 

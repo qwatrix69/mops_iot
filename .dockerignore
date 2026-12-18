@@ -3,4 +3,8 @@
 !go.sum
 !docs/contracts/**
 !internal/health/**
+!internal/logging/**
+!internal/metrics/**
 !services/rule-engine/**
+!services/iot-controller/**
+!services/data-simulator/**

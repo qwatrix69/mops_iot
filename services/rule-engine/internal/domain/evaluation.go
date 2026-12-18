@@ -50,6 +50,7 @@ type RuleEvaluation struct {
 }
 
 func (r Rule) ID() RuleID           { return r.id }
+func (r Rule) IsInstant() bool      { return r.required == 1 }
 func (r Rule) Device() DeviceID     { return r.device }
 func (e RuleEvaluation) Rule() Rule { return e.rule }
 

@@ -1,0 +1,88 @@
+{
+  "index_patterns": [
+    "mops-logs-20*.*.*"
+  ],
+  "priority": 250,
+  "template": {
+    "settings": {
+      "index.lifecycle.name": "mops-logs",
+      "number_of_shards": 1,
+      "number_of_replicas": 0
+    },
+    "mappings": {
+      "dynamic": false,
+      "properties": {
+        "@timestamp": {
+          "type": "date_nanos"
+        },
+        "message": {
+          "type": "text"
+        },
+        "error": {
+          "type": "text"
+        },
+        "measuredAt": {
+          "type": "date"
+        },
+        "packetId": {
+          "type": "keyword",
+          "ignore_above": 1024
+        },
+        "deviceId": {
+          "type": "keyword",
+          "ignore_above": 1024
+        },
+        "level": {
+          "type": "keyword",
+          "ignore_above": 1024
+        },
+        "service": {
+          "type": "keyword",
+          "ignore_above": 1024
+        },
+        "action": {
+          "type": "keyword",
+          "ignore_above": 1024
+        },
+        "kind": {
+          "type": "keyword",
+          "ignore_above": 1024
+        },
+        "ruleId": {
+          "type": "keyword",
+          "ignore_above": 1024
+        },
+        "queue": {
+          "type": "keyword",
+          "ignore_above": 1024
+        },
+        "result": {
+          "type": "keyword",
+          "ignore_above": 1024
+        },
+        "address": {
+          "type": "keyword",
+          "ignore_above": 1024
+        },
+        "sequence": {
+          "type": "long"
+        },
+        "status": {
+          "type": "long"
+        },
+        "sent": {
+          "type": "long"
+        },
+        "accepted": {
+          "type": "long"
+        },
+        "failed": {
+          "type": "long"
+        },
+        "retries": {
+          "type": "long"
+        }
+      }
+    }
+  }
+}

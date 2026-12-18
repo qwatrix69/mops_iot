@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/qwatrix69/mops_iot/internal/metrics"
 	"github.com/qwatrix69/mops_iot/services/rule-engine/internal/application"
 	"github.com/qwatrix69/mops_iot/services/rule-engine/internal/domain"
 	amqp "github.com/rabbitmq/amqp091-go"
@@ -20,8 +21,9 @@ type Evaluator interface {
 }
 
 type Consumer struct {
-	engine Evaluator
-	schema *jsonschema.Schema
+	metrics *metrics.Registry
+	engine  Evaluator
+	schema  *jsonschema.Schema
 }
 
 func New(engine Evaluator) (*Consumer, error) {
@@ -29,7 +31,14 @@ func New(engine Evaluator) (*Consumer, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Consumer{engine, s}, nil
+	return &Consumer{engine: engine, schema: s}, nil
+}
+
+func (c *Consumer) Observe(m *metrics.Registry) { c.metrics = m }
+func (c *Consumer) record(result string) {
+	if c.metrics != nil {
+		c.metrics.Add("delivery", result, 1)
+	}
 }
 
 func topology(ch *amqp.Channel) error {
@@ -84,10 +93,15 @@ func (c *Consumer) consume(ctx context.Context, url string) error {
 		return err
 	}
 	slog.Info("consumer ready", "queue", Queue)
+	if c.metrics != nil {
+		c.metrics.Set("connected", 1)
+		defer c.metrics.Set("connected", 0)
+	}
 	for delivery := range deliveries {
 		p, err := decode(c.schema, delivery.Body)
 		if err != nil {
-			slog.Warn("rejecting invalid telemetry", "error", err)
+			slog.Warn("rejecting invalid telemetry", "action", "delivery.invalid", "queue", Queue)
+			c.record("invalid")
 			if err = delivery.Reject(false); err != nil {
 				return err
 			}
@@ -96,6 +110,8 @@ func (c *Consumer) consume(ctx context.Context, url string) error {
 		result, err := c.engine.EvaluatePacket(ctx, p)
 		if err != nil {
 			// Closing the channel requeues the outstanding delivery after a failed commit.
+			c.record("error")
+			slog.Error("evaluation failed", "action", "delivery.failed", "packetId", p.PacketID, "deviceId", p.Device, "sequence", p.Sequence, "error", err)
 			return err
 		}
 		if result != application.Completed && result != application.Deferred {
@@ -104,7 +120,8 @@ func (c *Consumer) consume(ctx context.Context, url string) error {
 		if err = delivery.Ack(false); err != nil {
 			return err
 		}
-		slog.Debug("processed telemetry", "packetId", p.PacketID, "deviceId", p.Device, "sequence", p.Sequence, "result", result)
+		c.record(string(result))
+		slog.Info("processed telemetry", "action", "delivery.processed", "packetId", p.PacketID, "deviceId", p.Device, "sequence", p.Sequence, "result", result)
 	}
 	return errors.New("delivery stream closed")
 }
