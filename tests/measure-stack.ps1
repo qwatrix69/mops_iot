@@ -11,7 +11,18 @@ $container = Invoke-Stack ps -aq data-simulator
 $state = docker inspect --format '{{json .State}}' $container | ConvertFrom-Json
 if ($state.Status -ne 'exited' -or $state.ExitCode -ne 0) { throw 'Simulator incomplete' }
 $from = ([datetimeoffset]$state.StartedAt).AddSeconds(-5)
-$to = ([datetimeoffset]$state.FinishedAt).AddSeconds(12)
+# A successful HTTP receipt does not imply the queue or Logstash has drained.
+# Keep the original measurement window when delivery completed on time.
+$finish = [datetimeoffset]$state.FinishedAt
+$deadline = $finish.AddSeconds(90)
+do {
+    $processed = Read-Logs '{"size":0,"track_total_hits":true,"query":{"term":{"action":"delivery.processed"}},"aggs":{"last":{"max":{"field":"@timestamp"}}}}'
+    if ($processed.hits.total.value -ge 6000) { break }
+    if ([datetimeoffset]::UtcNow -ge $deadline) { throw "Timed out after $($processed.hits.total.value) processed deliveries" }
+    Start-Sleep 2
+} while ($true)
+$lastEvent = [datetimeoffset]::FromUnixTimeMilliseconds([long]$processed.aggregations.last.value)
+$to = ($finish -gt $lastEvent ? $finish : $lastEvent).AddSeconds(12)
 while ([datetimeoffset]::UtcNow -lt $to) { Start-Sleep 1 }
 $summary = Invoke-Stack logs --no-log-prefix data-simulator | Where-Object { $_ -match '^\{"Sent":' } | ConvertFrom-Json
 $grafana = 'http://' + (Invoke-Stack port grafana 3000) + '/api'
@@ -91,7 +102,7 @@ if ($summary.Accepted -ne 6000 -or $summary.Sent -ne 6000 -or $summary.Failed -o
     $mongo.minHz -lt 0.98 -or $mongo.maxHz -gt 1.02 -or $mongo.outbox -or $mongo.pending -or
     $mongo.alerts -ne 60 -or $mongo.instant -ne 57 -or ($mongo.streak -join ',') -ne '10,22,44' -or
     $broker.Count -ne 2 -or ($broker | Where-Object messages -ne 0)) { throw 'Delivery or rule mismatch' }
-if ($complete -ne 6000 -or $latencies.Count -ne 6000 -or $latencies[0] -lt 0 -or
+if ($processed.hits.total.value -ne 6000 -or $complete -ne 6000 -or $latencies.Count -ne 6000 -or $latencies[0] -lt 0 -or
     $traces.aggregations.packets.sum_other_doc_count -or
     ($logs.aggregations.levels.buckets | Where-Object key -ne 'INFO') -or
     ($logs.aggregations.rules.buckets | Where-Object key -eq 'instant-a').doc_count -ne 57 -or

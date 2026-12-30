@@ -15,7 +15,8 @@ try {
     $grafana = 'http://' + (Invoke-Stack port grafana 3000)
     $kibana = 'http://' + (Invoke-Stack port kibana 5601)
     Write-Host "Grafana $grafana Kibana $kibana"
-    if (!(Invoke-Stack logs rule-engine | Select-String 'consumer ready')) { throw 'Consumer not ready' }
+    Invoke-Stack exec -T iot-controller /probe 8080/readyz
+    Invoke-Stack exec -T rule-engine /probe 8082/readyz
     Invoke-Stack up -d --no-deps data-simulator
     Invoke-Stack wait data-simulator | Out-Host
     & "$PSScriptRoot/measure-stack.ps1" -Project $project
