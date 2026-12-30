@@ -1,0 +1,458 @@
+{
+  "from": "2026-12-30T21:34:11.1679237Z",
+  "to": "2026-12-30T21:35:33.4213921Z",
+  "simulator": {
+    "Sent": 6000,
+    "Accepted": 6000,
+    "Failed": 0,
+    "Retries": 0,
+    "Seconds": 60.000346188,
+    "AcceptedPerSecond": 99.99942302332904,
+    "P50ms": 11,
+    "P95ms": 35,
+    "P99ms": 142,
+    "MaxMs": 521.306615
+  },
+  "mongo": {
+    "packets": 6000,
+    "devices": 100,
+    "complete": 100,
+    "minHz": 1.000016949439821,
+    "maxHz": 1.0001864754445744,
+    "outbox": 0,
+    "pending": 0,
+    "alerts": 60,
+    "instant": 57,
+    "streak": [
+      10,
+      22,
+      44
+    ]
+  },
+  "broker": [
+    {
+      "messages": 0,
+      "name": "rules.telemetry.v1"
+    },
+    {
+      "messages": 0,
+      "name": "rules.telemetry.v1.rejected"
+    }
+  ],
+  "grafana": [
+    {
+      "dashboard": "mops-overview",
+      "panel": "Симулятор · подтверждено",
+      "series": "Симулятор · подтверждено",
+      "samples": 32,
+      "min": 156.0,
+      "mean": 3242.09375,
+      "max": 6000.0,
+      "last": 6000
+    },
+    {
+      "dashboard": "mops-overview",
+      "panel": "Принято новых пакетов",
+      "series": "Принято новых пакетов",
+      "samples": 41,
+      "min": 0.0,
+      "mean": 3407.5853658536585,
+      "max": 6000.0,
+      "last": 6000
+    },
+    {
+      "dashboard": "mops-overview",
+      "panel": "Опубликовано в RabbitMQ",
+      "series": "Опубликовано в RabbitMQ",
+      "samples": 41,
+      "min": 0.0,
+      "mean": 3285.3414634146343,
+      "max": 6000.0,
+      "last": 6000
+    },
+    {
+      "dashboard": "mops-overview",
+      "panel": "Обработано доставок",
+      "series": "Обработано доставок",
+      "samples": 41,
+      "min": 0.0,
+      "mean": 3309.0243902439024,
+      "max": 6000.0,
+      "last": 6000
+    },
+    {
+      "dashboard": "mops-overview",
+      "panel": "Прохождение пакетов · в секунду",
+      "series": "План",
+      "samples": 32,
+      "min": 100.0,
+      "mean": 100.0,
+      "max": 100.0,
+      "last": 100
+    },
+    {
+      "dashboard": "mops-overview",
+      "panel": "Прохождение пакетов · в секунду",
+      "series": "Симулятор",
+      "samples": 31,
+      "min": 0.0,
+      "mean": 94.25806451612904,
+      "max": 107.5,
+      "last": 0
+    },
+    {
+      "dashboard": "mops-overview",
+      "panel": "Прохождение пакетов · в секунду",
+      "series": "Контроллер",
+      "samples": 40,
+      "min": 0.0,
+      "mean": 75.0,
+      "max": 107.5,
+      "last": 0
+    },
+    {
+      "dashboard": "mops-overview",
+      "panel": "Прохождение пакетов · в секунду",
+      "series": "Публикации",
+      "samples": 40,
+      "min": 0.0,
+      "mean": 75.0,
+      "max": 160.0,
+      "last": 0
+    },
+    {
+      "dashboard": "mops-overview",
+      "panel": "Прохождение пакетов · в секунду",
+      "series": "Обработка",
+      "samples": 40,
+      "min": 0.0,
+      "mean": 75.0,
+      "max": 135.5,
+      "last": 0
+    },
+    {
+      "dashboard": "mops-overview",
+      "panel": "Среднее время ответа контроллера",
+      "series": "HTTP",
+      "samples": 31,
+      "min": 7.36943,
+      "mean": 14.398614173917393,
+      "max": 66.34870697674418,
+      "last": 8.192285714285713
+    },
+    {
+      "dashboard": "mops-overview",
+      "panel": "Оповещения после записи в MongoDB",
+      "series": "Мгновенные",
+      "samples": 41,
+      "min": 0.0,
+      "mean": 31.658536585365855,
+      "max": 57.0,
+      "last": 57
+    },
+    {
+      "dashboard": "mops-overview",
+      "panel": "Оповещения после записи в MongoDB",
+      "series": "За серию",
+      "samples": 41,
+      "min": 0.0,
+      "mean": 1.853658536585366,
+      "max": 3.0,
+      "last": 3
+    },
+    {
+      "dashboard": "mops-overview",
+      "panel": "Доставка и повторы · в секунду",
+      "series": "Повторы HTTP",
+      "samples": 40,
+      "min": 0.0,
+      "mean": 0.0,
+      "max": 0.0,
+      "last": 0
+    },
+    {
+      "dashboard": "mops-overview",
+      "panel": "Доставка и повторы · в секунду",
+      "series": "Отложено",
+      "samples": 40,
+      "min": 0.0,
+      "mean": 0.0,
+      "max": 0.0,
+      "last": 0
+    },
+    {
+      "dashboard": "mops-overview",
+      "panel": "Доставка и повторы · в секунду",
+      "series": "Временные ошибки",
+      "samples": 31,
+      "min": 0.0,
+      "mean": 0.0,
+      "max": 0.0,
+      "last": 0
+    },
+    {
+      "dashboard": "mops-reliability",
+      "panel": "Отклонено HTTP",
+      "series": "Отклонено HTTP",
+      "samples": 41,
+      "min": 0.0,
+      "mean": 0.0,
+      "max": 0.0,
+      "last": 0
+    },
+    {
+      "dashboard": "mops-reliability",
+      "panel": "HTTP 5xx",
+      "series": "HTTP 5xx",
+      "samples": 41,
+      "min": 0.0,
+      "mean": 0.0,
+      "max": 0.0,
+      "last": 0
+    },
+    {
+      "dashboard": "mops-reliability",
+      "panel": "Сбои передачи outbox",
+      "series": "Сбои передачи outbox",
+      "samples": 41,
+      "min": 0.0,
+      "mean": 0.0,
+      "max": 0.0,
+      "last": 0
+    },
+    {
+      "dashboard": "mops-reliability",
+      "panel": "Неверные события",
+      "series": "Неверные события",
+      "samples": 41,
+      "min": 0.0,
+      "mean": 0.0,
+      "max": 0.0,
+      "last": 0
+    },
+    {
+      "dashboard": "mops-reliability",
+      "panel": "Неотправленные и отложенные пакеты",
+      "series": "Outbox",
+      "samples": 41,
+      "min": 0.0,
+      "mean": 102.73170731707317,
+      "max": 250.0,
+      "last": 0
+    },
+    {
+      "dashboard": "mops-reliability",
+      "panel": "Неотправленные и отложенные пакеты",
+      "series": "Ожидают номера",
+      "samples": 41,
+      "min": 0.0,
+      "mean": 0.0,
+      "max": 0.0,
+      "last": 0
+    },
+    {
+      "dashboard": "mops-reliability",
+      "panel": "Доставка в Rule Engine · в секунду",
+      "series": "Обработано",
+      "samples": 40,
+      "min": 0.0,
+      "mean": 75.0,
+      "max": 135.5,
+      "last": 0
+    },
+    {
+      "dashboard": "mops-reliability",
+      "panel": "Доставка в Rule Engine · в секунду",
+      "series": "Отложено",
+      "samples": 40,
+      "min": 0.0,
+      "mean": 0.0,
+      "max": 0.0,
+      "last": 0
+    },
+    {
+      "dashboard": "mops-reliability",
+      "panel": "Доставка в Rule Engine · в секунду",
+      "series": "Неверный формат",
+      "samples": 40,
+      "min": 0.0,
+      "mean": 0.0,
+      "max": 0.0,
+      "last": 0
+    },
+    {
+      "dashboard": "mops-reliability",
+      "panel": "Доставка в Rule Engine · в секунду",
+      "series": "Ошибка обработки",
+      "samples": 40,
+      "min": 0.0,
+      "mean": 0.0,
+      "max": 0.0,
+      "last": 0
+    },
+    {
+      "dashboard": "mops-reliability",
+      "panel": "Ошибки при отправке и приёме · в секунду",
+      "series": "Отказ клиенту",
+      "samples": 31,
+      "min": 0.0,
+      "mean": 0.0,
+      "max": 0.0,
+      "last": 0
+    },
+    {
+      "dashboard": "mops-reliability",
+      "panel": "Ошибки при отправке и приёме · в секунду",
+      "series": "Временная ошибка",
+      "samples": 31,
+      "min": 0.0,
+      "mean": 0.0,
+      "max": 0.0,
+      "last": 0
+    },
+    {
+      "dashboard": "mops-reliability",
+      "panel": "Ошибки при отправке и приёме · в секунду",
+      "series": "HTTP 5xx",
+      "samples": 40,
+      "min": 0.0,
+      "mean": 0.0,
+      "max": 0.0,
+      "last": 0
+    },
+    {
+      "dashboard": "mops-reliability",
+      "panel": "Ошибки при отправке и приёме · в секунду",
+      "series": "Сбой публикации",
+      "samples": 40,
+      "min": 0.0,
+      "mean": 0.0,
+      "max": 0.0,
+      "last": 0
+    },
+    {
+      "dashboard": "mops-reliability",
+      "panel": "Подписка на RabbitMQ · 1 означает подключение",
+      "series": "Потребитель",
+      "samples": 41,
+      "min": 1.0,
+      "mean": 1.0,
+      "max": 1.0,
+      "last": 1
+    },
+    {
+      "dashboard": "mops-reliability",
+      "panel": "Возраст старейшего отложенного пакета",
+      "series": "Ожидание",
+      "samples": 41,
+      "min": 0.0,
+      "mean": 0.0,
+      "max": 0.0,
+      "last": 0
+    }
+  ],
+  "documents": 24065,
+  "completeTraces": 6000,
+  "measurementToBrokerConfirmMs": {
+    "count": 6000,
+    "min": 156.0,
+    "p50": 1378.0,
+    "p95": 2305.0,
+    "p99": 2488.0,
+    "max": 2543.0
+  },
+  "measurementToProcessingMs": {
+    "count": 6000,
+    "min": 156.0,
+    "p50": 1380.0,
+    "p95": 2305.0,
+    "p99": 2486.0,
+    "max": 2542.0
+  },
+  "logs": {
+    "services": {
+      "doc_count_error_upper_bound": 0,
+      "sum_other_doc_count": 0,
+      "buckets": [
+        {
+          "key": "iot-controller",
+          "doc_count": 12001
+        },
+        {
+          "key": "rule-engine",
+          "doc_count": 6062
+        },
+        {
+          "key": "data-simulator",
+          "doc_count": 6002
+        }
+      ]
+    },
+    "actions": {
+      "doc_count_error_upper_bound": 0,
+      "sum_other_doc_count": 0,
+      "buckets": [
+        {
+          "key": "delivery.processed",
+          "doc_count": 6000
+        },
+        {
+          "key": "outbox.published",
+          "doc_count": 6000
+        },
+        {
+          "key": "telemetry.accepted",
+          "doc_count": 6000
+        },
+        {
+          "key": "telemetry.sent",
+          "doc_count": 6000
+        },
+        {
+          "key": "rule.triggered",
+          "doc_count": 60
+        },
+        {
+          "key": "http.started",
+          "doc_count": 3
+        },
+        {
+          "key": "simulation.finished",
+          "doc_count": 1
+        }
+      ]
+    },
+    "levels": {
+      "doc_count_error_upper_bound": 0,
+      "sum_other_doc_count": 0,
+      "buckets": [
+        {
+          "key": "INFO",
+          "doc_count": 24065
+        }
+      ]
+    },
+    "rules": {
+      "doc_count_error_upper_bound": 0,
+      "sum_other_doc_count": 0,
+      "buckets": [
+        {
+          "key": "instant-a",
+          "doc_count": 57
+        },
+        {
+          "key": "streak-a",
+          "doc_count": 3
+        }
+      ]
+    },
+    "start": {
+      "value": 1798666369457.0,
+      "value_as_string": "2026-12-30T21:32:49.457Z"
+    },
+    "end": {
+      "value": 1798666516906.0,
+      "value_as_string": "2026-12-30T21:35:16.906Z"
+    }
+  }
+}
