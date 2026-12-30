@@ -4,13 +4,12 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"encoding/json/jsontext"
 	"errors"
 	"io"
 	"log/slog"
 	"mime"
 	"net/http"
-	"strings"
-	"unicode/utf8"
 
 	"github.com/qwatrix69/mops_iot/docs/contracts"
 	"github.com/qwatrix69/mops_iot/services/iot-controller/internal/application"
@@ -28,17 +27,7 @@ type handler struct {
 }
 
 func New(a Acceptor) (http.Handler, error) {
-	const url = "https://mops.local/telemetry.v1.schema.json"
-	doc, err := jsonschema.UnmarshalJSON(strings.NewReader(contracts.TelemetryV1))
-	if err != nil {
-		return nil, err
-	}
-	compiler := jsonschema.NewCompiler()
-	compiler.AssertFormat()
-	if err = compiler.AddResource(url, doc); err != nil {
-		return nil, err
-	}
-	schema, err := compiler.Compile(url + "#/$defs/TelemetryPacket")
+	schema, err := contracts.Compile("TelemetryPacket")
 	if err != nil {
 		return nil, err
 	}
@@ -64,7 +53,7 @@ func (h handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "packet too large", 413)
 		return
 	}
-	if err != nil || !utf8.Valid(data) || !json.Valid(data) {
+	if err != nil || !jsontext.Value(data).IsValid() {
 		http.Error(w, "invalid JSON", 400)
 		return
 	}

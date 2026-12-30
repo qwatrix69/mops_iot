@@ -43,6 +43,13 @@ func TestHTTP(t *testing.T) {
 	const json = "application/json"
 	check(body, "text/plain", 415)
 	check(body+body, json, 400)
+	for _, duplicate := range []string{
+		`"measurements":{"A":6},"measurements":{"B":1}`,
+		`"measurements":{"A":6,"\u0041":5}`,
+		`"deviceId":"7","measurements":{"A":6}`,
+	} {
+		check(strings.Replace(body, `"measurements":{"A":6}`, duplicate, 1), json, 400)
+	}
 	check(strings.Repeat("x", 1<<20+1), json, 413)
 	for _, bad := range []string{"{}", strings.Replace(body, "12-14", "15-14", 1), strings.Replace(body, `"42"`, "42", 1), strings.Replace(body, `"A":6`, `"A":"6"`, 1), strings.Replace(body, `"A":6`, "", 1), strings.Replace(body, "{", `{"seq":1,`, 1)} {
 		check(bad, json, 422)

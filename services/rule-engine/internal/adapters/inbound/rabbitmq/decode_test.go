@@ -16,7 +16,10 @@ func TestDecode(t *testing.T) {
 	if err != nil || p.Sequence != 1 || p.PacketID != "p1" || p.Device != "42" || p.Measurements["A"] != 6 {
 		t.Fatalf("%+v %v", p, err)
 	}
-	for _, bad := range []string{"{", sample + sample, strings.Replace(sample, ".v1", ".v2", 1), strings.Replace(sample, "2026-12", "2026-13", 1), strings.Replace(sample, `"A":6`, `"A":"6"`, 1), strings.Replace(sample, `"sequence":1`, `"sequence":0`, 1)} {
+	for _, bad := range []string{"{", sample + sample,
+		strings.Replace(sample, `"A":6`, `"A":6,"\u0041":5`, 1),
+		strings.Replace(sample, `"sequence":1`, `"sequence":1,"sequence":2`, 1),
+		strings.Replace(sample, ".v1", ".v2", 1), strings.Replace(sample, "2026-12", "2026-13", 1), strings.Replace(sample, `"A":6`, `"A":"6"`, 1), strings.Replace(sample, `"sequence":1`, `"sequence":0`, 1)} {
 		if _, err := decode(s, []byte(bad)); err == nil {
 			t.Errorf("accepted %s", bad)
 		}
