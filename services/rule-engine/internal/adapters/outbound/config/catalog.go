@@ -50,3 +50,12 @@ func Read(src io.Reader) (*Catalog, error) {
 func (c *Catalog) ForDevice(ctx context.Context, id domain.DeviceID) ([]domain.Rule, error) {
 	return slices.Clone(c.rules[id]), ctx.Err()
 }
+
+// All returns a copy for checking the persisted catalog before consumption.
+func (c *Catalog) All() []domain.Rule {
+	var out []domain.Rule
+	for _, rules := range c.rules {
+		out = append(out, rules...)
+	}
+	return out
+}

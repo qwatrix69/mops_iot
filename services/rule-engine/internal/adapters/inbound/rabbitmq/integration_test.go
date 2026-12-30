@@ -4,6 +4,7 @@ package rabbitmq
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"os"
@@ -96,6 +97,9 @@ func TestDelivery(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		if err := store.BindCatalog(ctx, catalog.All(), false); err != nil {
+			t.Fatal(err)
+		}
 		engine := application.NewEngine(catalog, store, store)
 		if err = engine.ResumePending(ctx); err != nil {
 			t.Fatal(err)
@@ -127,7 +131,11 @@ func TestDelivery(t *testing.T) {
 		return n
 	}
 	stop := start()
-	defer func() { stop() }()
+	defer func() {
+		if stop != nil {
+			stop()
+		}
+	}()
 	publish(2)
 	publish(2)
 	// With prefetch=1 this marker reaches the rejected queue only after both ACKs.
@@ -141,6 +149,28 @@ func TestDelivery(t *testing.T) {
 	waitRejected(1)
 	waitFor(t, "buffered sequence 2", func() bool { return count("pending_packets", bson.M{"sequence": 2}) == 1 })
 	stop()
+	stop = nil
+	storeCheck, err := mongodb.New(ctx, db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	changed := catalog.All()
+	changed[0], err = domain.NewRule(changed[0].ID(), "42", "A", 8, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := storeCheck.BindCatalog(ctx, changed, true); !errors.Is(err, mongodb.ErrCatalogMismatch) {
+		t.Fatalf("changed catalog: %v", err)
+	}
+	if _, err := db.Collection("rule_catalog").DeleteOne(ctx, bson.M{"_id": "active"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := storeCheck.BindCatalog(ctx, catalog.All(), false); err == nil {
+		t.Fatal("silently accepted unversioned pending work")
+	}
+	if err := storeCheck.BindCatalog(ctx, catalog.All(), true); err != nil {
+		t.Fatal(err)
+	}
 	stop = start()
 	for n := 1; n <= 22; n++ {
 		if n == 2 {

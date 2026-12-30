@@ -67,6 +67,9 @@ func (s *Store) Load(ctx context.Context, r domain.Rule) (domain.RuleEvaluation,
 	if !ok {
 		return r.Start(), nil
 	}
+	if state.Rule() != r {
+		return domain.RuleEvaluation{}, errors.New("rule definition changed")
+	}
 	return state, nil
 }
 

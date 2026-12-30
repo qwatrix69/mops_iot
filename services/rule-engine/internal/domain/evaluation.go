@@ -49,6 +49,9 @@ type RuleEvaluation struct {
 	last, streak uint64
 }
 
+func (r Rule) Field() string        { return r.field }
+func (r Rule) Threshold() float64   { return r.threshold }
+func (r Rule) Required() uint64     { return r.required }
 func (r Rule) ID() RuleID           { return r.id }
 func (r Rule) IsInstant() bool      { return r.required == 1 }
 func (r Rule) Device() DeviceID     { return r.device }

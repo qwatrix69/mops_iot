@@ -38,6 +38,7 @@ func env(name, fallback string) string {
 }
 
 func run() error {
+	adopt := flag.Bool("adopt-legacy-rules", false, "bind verified original rules to existing unversioned state")
 	path := flag.String("rules", "deploy/rules.toml", "path to TOML rules")
 	addr := flag.String("listen", "127.0.0.1:8082", "HTTP listen address")
 	flag.Parse()
@@ -60,6 +61,9 @@ func run() error {
 	defer client.Disconnect(context.Background())
 	store, err := mongodb.New(ctx, client.Database(env("MONGO_DATABASE", "mops")))
 	if err != nil {
+		return err
+	}
+	if err := store.BindCatalog(ctx, catalog.All(), *adopt); err != nil {
 		return err
 	}
 	mux := health.Routes("rule-engine")
