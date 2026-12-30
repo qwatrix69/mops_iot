@@ -93,6 +93,9 @@ func run() error {
 			case <-ctx.Done():
 				return
 			case <-ticker.C:
+				if age, err := store.OldestPendingSeconds(ctx); err == nil && age >= 60 {
+					slog.Warn("packet sequence gap persists", "action", "pending.stalled", "ageSeconds", age)
+				}
 				if err := engine.ResumePending(ctx); err != nil {
 					slog.Warn("pending retry failed", "error", err)
 				}

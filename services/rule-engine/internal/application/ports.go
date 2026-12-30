@@ -31,7 +31,7 @@ type RuleEvaluationStore interface {
 type PendingPackets interface {
 	Put(context.Context, domain.Reading) error
 	Devices(context.Context) ([]domain.DeviceID, error)
-	// List returns a snapshot in ascending sequence order.
-	List(context.Context, domain.DeviceID) ([]domain.Reading, error)
+	// First returns at most limit packets in ascending sequence order.
+	First(ctx context.Context, device domain.DeviceID, limit int) ([]domain.Reading, error)
 	Remove(context.Context, domain.DeviceID, uint64) error
 }

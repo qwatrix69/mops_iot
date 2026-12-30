@@ -136,15 +136,21 @@ func (s *Store) Devices(ctx context.Context) ([]domain.DeviceID, error) {
 	return slices.Sorted(maps.Keys(s.pending)), nil
 }
 
-func (s *Store) List(ctx context.Context, id domain.DeviceID) ([]domain.Reading, error) {
+func (s *Store) First(ctx context.Context, id domain.DeviceID, limit int) ([]domain.Reading, error) {
+	if limit < 1 {
+		return nil, errors.New("invalid pending batch size")
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
 	packets := s.pending[id]
-	out := make([]domain.Reading, 0, len(packets))
+	out := make([]domain.Reading, 0, min(limit, len(packets)))
 	for _, seq := range slices.Sorted(maps.Keys(packets)) {
+		if len(out) == limit {
+			break
+		}
 		p := packets[seq]
 		p.Measurements = maps.Clone(p.Measurements)
 		out = append(out, p)

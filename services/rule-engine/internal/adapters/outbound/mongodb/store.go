@@ -137,8 +137,11 @@ func (s *Store) Devices(ctx context.Context) ([]domain.DeviceID, error) {
 	return ids, err
 }
 
-func (s *Store) List(ctx context.Context, id domain.DeviceID) ([]domain.Reading, error) {
-	cur, err := s.pending.Find(ctx, bson.M{"deviceId": id}, options.Find().SetSort(bson.D{{Key: "sequence", Value: 1}}))
+func (s *Store) First(ctx context.Context, id domain.DeviceID, limit int) ([]domain.Reading, error) {
+	if limit < 1 {
+		return nil, errors.New("invalid pending batch size")
+	}
+	cur, err := s.pending.Find(ctx, bson.M{"deviceId": id}, options.Find().SetLimit(int64(limit)).SetSort(bson.D{{Key: "sequence", Value: 1}}))
 	if err != nil {
 		return nil, err
 	}

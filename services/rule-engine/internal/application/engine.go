@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"time"
 
 	"github.com/qwatrix69/mops_iot/services/rule-engine/internal/domain"
@@ -45,7 +46,7 @@ func (e *Engine) EvaluatePacket(ctx context.Context, p domain.Reading) (Result, 
 		}
 	}
 	// Recheck even after Put: another worker may have filled the gap while we waited.
-	blocked, err := e.drain(ctx, p.Device, rules)
+	blocked, err := e.drain(ctx, p.Device, rules, result == Deferred)
 	if err != nil {
 		return "", err
 	}
@@ -97,25 +98,37 @@ func (e *Engine) advance(ctx context.Context, r domain.Rule, p domain.Reading) e
 	}
 }
 
-// drain stops at the first unresolved gap. A zero sequence means the snapshot is complete.
-func (e *Engine) drain(ctx context.Context, device domain.DeviceID, rules []domain.Rule) (uint64, error) {
-	packets, err := e.pending.List(ctx, device)
-	if err != nil {
-		return 0, err
+const pendingBatch = 64
+
+// A deferred packet usually means the gap persists. Probe only the head in
+// that case. Once it advances, consume bounded pages until the next gap.
+func (e *Engine) drain(ctx context.Context, device domain.DeviceID, rules []domain.Rule, probe bool) (uint64, error) {
+	limit := pendingBatch
+	if probe {
+		limit = 1
 	}
-	for _, p := range packets {
-		result, err := e.apply(ctx, rules, p)
+	for {
+		packets, err := e.pending.First(ctx, device, limit)
 		if err != nil {
 			return 0, err
 		}
-		if result == Deferred {
-			return p.Sequence, nil
+		for _, p := range packets {
+			result, err := e.apply(ctx, rules, p)
+			if err != nil {
+				return 0, err
+			}
+			if result == Deferred {
+				return p.Sequence, nil
+			}
+			if err := e.pending.Remove(ctx, device, p.Sequence); err != nil {
+				return 0, err
+			}
 		}
-		if err := e.pending.Remove(ctx, device, p.Sequence); err != nil {
-			return 0, err
+		if len(packets) < limit {
+			return 0, nil
 		}
+		limit = pendingBatch
 	}
-	return 0, nil
 }
 
 // ResumePending retries buffered work without waiting for a new delivery.
@@ -129,7 +142,12 @@ func (e *Engine) ResumePending(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
-		if _, err = e.drain(ctx, device, rules); err != nil {
+		if len(rules) == 0 {
+			// No rule can confirm that this work is complete.
+			slog.Warn("retaining pending packets without matching rules", "action", "pending.no_rules", "deviceId", device)
+			continue
+		}
+		if _, err = e.drain(ctx, device, rules, true); err != nil {
 			return err
 		}
 	}

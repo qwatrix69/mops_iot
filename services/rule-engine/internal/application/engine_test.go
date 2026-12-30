@@ -75,7 +75,7 @@ func TestGapResetAndIsolation(t *testing.T) {
 	check(t, e, p, app.Deferred)
 	check(t, e, p, app.Deferred)
 	p.Measurements["A"] = 0
-	buffered, err := s.List(t.Context(), "42")
+	buffered, err := s.First(t.Context(), "42", 2)
 	if err != nil || len(buffered) != 1 || buffered[0].Measurements["A"] != 6 {
 		t.Fatalf("buffer %v: %v", buffered, err)
 	}
@@ -174,5 +174,57 @@ func TestReloadOnConflict(t *testing.T) {
 	check(t, app.NewEngine(s, lostRace{s}, s), packet(1), app.Completed)
 	if len(s.Alerts()) != 1 {
 		t.Fatal("duplicate alert")
+	}
+}
+
+func TestMissingRulesPreservePending(t *testing.T) {
+	s, e := setup(t)
+	check(t, e, packet(2), app.Deferred)
+	empty, err := memory.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := app.NewEngine(empty, s, s).ResumePending(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	pending, err := s.First(t.Context(), "42", 1)
+	if err != nil || len(pending) != 1 || pending[0].Sequence != 2 {
+		t.Fatalf("lost pending packet: %v %v", pending, err)
+	}
+	check(t, e, packet(1), app.Completed)
+	if len(s.Alerts()) != 2 {
+		t.Fatal("failed to resume retained work")
+	}
+}
+
+type countedPending struct {
+	*memory.Store
+	reads, largest int
+}
+
+func (s *countedPending) First(ctx context.Context, id domain.DeviceID, limit int) ([]domain.Reading, error) {
+	batch, err := s.Store.First(ctx, id, limit)
+	s.reads += len(batch)
+	s.largest = max(s.largest, len(batch))
+	return batch, err
+}
+
+func TestLargeGapBoundedReads(t *testing.T) {
+	s, _ := setup(t)
+	pending := &countedPending{Store: s}
+	e := app.NewEngine(s, s, pending)
+	const size = 256
+	for n := uint64(2); n <= size+1; n++ {
+		check(t, e, packet(n), app.Deferred)
+	}
+	if pending.reads != size {
+		t.Fatalf("read %d packets while blocked, want %d", pending.reads, size)
+	}
+	check(t, e, packet(1), app.Completed)
+	if pending.largest > 64 || pending.reads != 2*size || len(s.Alerts()) != size+2 {
+		t.Fatalf("batch=%d total=%d alerts=%d", pending.largest, pending.reads, len(s.Alerts()))
+	}
+	if ids, err := s.Devices(t.Context()); err != nil || len(ids) != 0 {
+		t.Fatalf("remaining %v: %v", ids, err)
 	}
 }
