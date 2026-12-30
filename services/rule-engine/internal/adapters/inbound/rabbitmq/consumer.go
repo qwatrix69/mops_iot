@@ -6,11 +6,12 @@ import (
 	"log/slog"
 	"time"
 
+	amqp "github.com/rabbitmq/amqp091-go"
+	"github.com/santhosh-tekuri/jsonschema/v6"
+
 	"github.com/qwatrix69/mops_iot/internal/metrics"
 	"github.com/qwatrix69/mops_iot/services/rule-engine/internal/application"
 	"github.com/qwatrix69/mops_iot/services/rule-engine/internal/domain"
-	amqp "github.com/rabbitmq/amqp091-go"
-	"github.com/santhosh-tekuri/jsonschema/v6"
 )
 
 const Queue = "rules.telemetry.v1"

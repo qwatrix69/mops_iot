@@ -9,6 +9,10 @@ import (
 	"syscall"
 	"time"
 
+	"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
+
+	"github.com/qwatrix69/mops_iot/internal/env"
 	"github.com/qwatrix69/mops_iot/internal/health"
 	"github.com/qwatrix69/mops_iot/internal/logging"
 	"github.com/qwatrix69/mops_iot/internal/metrics"
@@ -16,8 +20,6 @@ import (
 	"github.com/qwatrix69/mops_iot/services/rule-engine/internal/adapters/outbound/config"
 	"github.com/qwatrix69/mops_iot/services/rule-engine/internal/adapters/outbound/mongodb"
 	"github.com/qwatrix69/mops_iot/services/rule-engine/internal/application"
-	"go.mongodb.org/mongo-driver/v2/mongo"
-	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
 func main() {
@@ -28,13 +30,6 @@ func main() {
 		os.Exit(1)
 	}
 	closeLog()
-}
-
-func env(name, fallback string) string {
-	if v := os.Getenv(name); v != "" {
-		return v
-	}
-	return fallback
 }
 
 func run() error {
@@ -53,13 +48,13 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	uri := env("MONGO_URI", "mongodb://127.0.0.1:27017/?replicaSet=rs0&directConnection=true")
+	uri := env.Or("MONGO_URI", "mongodb://127.0.0.1:27017/?replicaSet=rs0&directConnection=true")
 	client, err := mongo.Connect(options.Client().ApplyURI(uri).SetTimeout(10 * time.Second))
 	if err != nil {
 		return err
 	}
 	defer client.Disconnect(context.Background())
-	store, err := mongodb.New(ctx, client.Database(env("MONGO_DATABASE", "mops")))
+	store, err := mongodb.New(ctx, client.Database(env.Or("MONGO_DATABASE", "mops")))
 	if err != nil {
 		return err
 	}
@@ -85,7 +80,7 @@ func run() error {
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		consumer.Run(ctx, env("AMQP_URL", "amqp://mops:mops-local@127.0.0.1:5672/"))
+		consumer.Run(ctx, env.Or("AMQP_URL", "amqp://mops:mops-local@127.0.0.1:5672/"))
 	}()
 	resumeDone := make(chan struct{})
 	go func() {

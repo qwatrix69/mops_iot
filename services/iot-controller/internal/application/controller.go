@@ -2,8 +2,9 @@ package application
 
 import (
 	"context"
-	"github.com/qwatrix69/mops_iot/services/iot-controller/internal/domain"
 	"time"
+
+	"github.com/qwatrix69/mops_iot/services/iot-controller/internal/domain"
 )
 
 type Receipt struct {

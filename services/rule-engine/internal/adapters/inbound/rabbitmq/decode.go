@@ -7,9 +7,10 @@ import (
 	"errors"
 	"math"
 
+	"github.com/santhosh-tekuri/jsonschema/v6"
+
 	"github.com/qwatrix69/mops_iot/docs/contracts"
 	"github.com/qwatrix69/mops_iot/services/rule-engine/internal/domain"
-	"github.com/santhosh-tekuri/jsonschema/v6"
 )
 
 func schema() (*jsonschema.Schema, error) {

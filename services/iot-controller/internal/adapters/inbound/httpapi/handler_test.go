@@ -3,11 +3,12 @@ package httpapi
 import (
 	"context"
 	"errors"
-	"github.com/qwatrix69/mops_iot/services/iot-controller/internal/application"
-	"github.com/qwatrix69/mops_iot/services/iot-controller/internal/domain"
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/qwatrix69/mops_iot/services/iot-controller/internal/application"
+	"github.com/qwatrix69/mops_iot/services/iot-controller/internal/domain"
 )
 
 type acceptor struct {

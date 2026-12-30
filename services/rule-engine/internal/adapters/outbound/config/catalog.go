@@ -8,6 +8,7 @@ import (
 	"slices"
 
 	"github.com/pelletier/go-toml/v2"
+
 	"github.com/qwatrix69/mops_iot/services/rule-engine/internal/domain"
 )
 

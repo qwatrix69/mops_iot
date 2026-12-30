@@ -6,10 +6,11 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/qwatrix69/mops_iot/services/rule-engine/internal/domain"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
+
+	"github.com/qwatrix69/mops_iot/services/rule-engine/internal/domain"
 )
 
 type definition struct {

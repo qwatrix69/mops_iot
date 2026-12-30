@@ -3,6 +3,7 @@ WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY docs/contracts ./docs/contracts
+COPY internal/env ./internal/env
 COPY internal/health ./internal/health
 COPY internal/logging ./internal/logging
 COPY internal/metrics ./internal/metrics

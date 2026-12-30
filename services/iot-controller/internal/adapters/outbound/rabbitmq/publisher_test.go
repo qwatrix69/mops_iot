@@ -3,8 +3,9 @@ package rabbitmq
 import (
 	"context"
 	"errors"
-	amqp "github.com/rabbitmq/amqp091-go"
 	"testing"
+
+	amqp "github.com/rabbitmq/amqp091-go"
 )
 
 func TestConfirm(t *testing.T) {

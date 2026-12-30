@@ -9,6 +9,10 @@ import (
 	"syscall"
 	"time"
 
+	"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
+
+	"github.com/qwatrix69/mops_iot/internal/env"
 	"github.com/qwatrix69/mops_iot/internal/health"
 	"github.com/qwatrix69/mops_iot/internal/logging"
 	"github.com/qwatrix69/mops_iot/internal/metrics"
@@ -16,8 +20,6 @@ import (
 	"github.com/qwatrix69/mops_iot/services/iot-controller/internal/adapters/outbound/mongodb"
 	"github.com/qwatrix69/mops_iot/services/iot-controller/internal/adapters/outbound/rabbitmq"
 	"github.com/qwatrix69/mops_iot/services/iot-controller/internal/application"
-	"go.mongodb.org/mongo-driver/v2/mongo"
-	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
 func main() {
@@ -30,25 +32,18 @@ func main() {
 	closeLog()
 }
 
-func env(key, fallback string) string {
-	if v := os.Getenv(key); v != "" {
-		return v
-	}
-	return fallback
-}
-
 func run() error {
 	addr := flag.String("listen", "127.0.0.1:8080", "HTTP listen address")
 	flag.Parse()
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	uri := env("MONGO_URI", "mongodb://127.0.0.1:27017/?replicaSet=rs0&directConnection=true")
+	uri := env.Or("MONGO_URI", "mongodb://127.0.0.1:27017/?replicaSet=rs0&directConnection=true")
 	client, err := mongo.Connect(options.Client().ApplyURI(uri).SetTimeout(8 * time.Second))
 	if err != nil {
 		return err
 	}
 	defer client.Disconnect(context.Background())
-	store, err := mongodb.New(ctx, client.Database(env("MONGO_DATABASE", "mops")))
+	store, err := mongodb.New(ctx, client.Database(env.Or("MONGO_DATABASE", "mops")))
 	if err != nil {
 		return err
 	}
@@ -61,7 +56,7 @@ func run() error {
 	m.Init("relay", "published", "error")
 	mux.Handle("POST /v1/telemetry", observeHTTP(m, api))
 	go m.Poll(ctx, "outbox", store.Backlog)
-	publisher := &rabbitmq.Publisher{URL: env("AMQP_URL", "amqp://mops:mops-local@127.0.0.1:5672/")}
+	publisher := &rabbitmq.Publisher{URL: env.Or("AMQP_URL", "amqp://mops:mops-local@127.0.0.1:5672/")}
 	defer publisher.Close()
 	done := make(chan struct{})
 	go func() {

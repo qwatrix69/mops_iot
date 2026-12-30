@@ -11,6 +11,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/qwatrix69/mops_iot/internal/env"
 	"github.com/qwatrix69/mops_iot/internal/health"
 	"github.com/qwatrix69/mops_iot/internal/logging"
 	"github.com/qwatrix69/mops_iot/internal/metrics"
@@ -35,10 +36,7 @@ func run() error {
 	flag.Float64Var(&plan.Hz, "hz", 1, "packets per second per device")
 	flag.IntVar(&plan.Samples, "samples", 60, "packets per device, 0 to run continuously")
 	flag.StringVar(&plan.Mode, "mode", "random", "demo or random")
-	endpoint := os.Getenv("TELEMETRY_URL")
-	if endpoint == "" {
-		endpoint = "http://127.0.0.1:8080/v1/telemetry"
-	}
+	endpoint := env.Or("TELEMETRY_URL", "http://127.0.0.1:8080/v1/telemetry")
 	flag.StringVar(&endpoint, "url", endpoint, "telemetry POST endpoint")
 	addr := flag.String("listen", "127.0.0.1:8081", "health listen address")
 	parallel := flag.Int("parallel", 32, "maximum concurrent requests")

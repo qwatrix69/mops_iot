@@ -11,10 +11,11 @@ import (
 	"mime"
 	"net/http"
 
+	"github.com/santhosh-tekuri/jsonschema/v6"
+
 	"github.com/qwatrix69/mops_iot/docs/contracts"
 	"github.com/qwatrix69/mops_iot/services/iot-controller/internal/application"
 	"github.com/qwatrix69/mops_iot/services/iot-controller/internal/domain"
-	"github.com/santhosh-tekuri/jsonschema/v6"
 )
 
 type Acceptor interface {

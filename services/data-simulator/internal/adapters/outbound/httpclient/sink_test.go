@@ -3,12 +3,13 @@ package httpclient
 import (
 	"encoding/json"
 	"errors"
-	"github.com/qwatrix69/mops_iot/services/data-simulator/internal/application"
-	"github.com/qwatrix69/mops_iot/services/data-simulator/internal/domain"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 	"time"
+
+	"github.com/qwatrix69/mops_iot/services/data-simulator/internal/application"
+	"github.com/qwatrix69/mops_iot/services/data-simulator/internal/domain"
 )
 
 func TestSink(t *testing.T) {

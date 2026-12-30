@@ -8,8 +8,9 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/qwatrix69/mops_iot/services/iot-controller/internal/domain"
 	amqp "github.com/rabbitmq/amqp091-go"
+
+	"github.com/qwatrix69/mops_iot/services/iot-controller/internal/domain"
 )
 
 // Publisher is owned by a single relay. Only one delivery is in flight.
