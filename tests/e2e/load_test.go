@@ -4,7 +4,6 @@ package e2e
 
 import (
 	"encoding/json"
-	"strings"
 	"testing"
 	"time"
 )
@@ -14,14 +13,6 @@ func TestSimulatorLoad(t *testing.T) {
 	compose := isolatedCompose(t)
 	compose("up", "-d", "--build", "--wait", "iot-controller", "rule-engine")
 	compose("build", "data-simulator")
-	deadline := time.Now().Add(45 * time.Second)
-	for !strings.Contains(compose("logs", "rule-engine"), "consumer ready") ||
-		!strings.Contains(compose("logs", "iot-controller"), "HTTP server listening") {
-		if time.Now().After(deadline) {
-			t.Fatal("services not ready")
-		}
-		time.Sleep(time.Second)
-	}
 	mongo := func(js string) string {
 		return compose("exec", "-T", "mongo", "mongosh", "mops", "--quiet", "--eval", js)
 	}

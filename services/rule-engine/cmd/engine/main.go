@@ -11,6 +11,7 @@ import (
 
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
+	"go.mongodb.org/mongo-driver/v2/mongo/readpref"
 
 	"github.com/qwatrix69/mops_iot/internal/env"
 	"github.com/qwatrix69/mops_iot/internal/health"
@@ -74,6 +75,9 @@ func run() error {
 		return err
 	}
 	consumer.Observe(m)
+	health.Readiness(mux, func(ctx context.Context) bool {
+		return consumer.Connected() && client.Ping(ctx, readpref.Primary()) == nil
+	})
 	if err = engine.ResumePending(ctx); err != nil {
 		return err
 	}

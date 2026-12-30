@@ -60,7 +60,7 @@ func TestControllerToRules(t *testing.T) {
 		t.Fatalf("timeout: %s", name)
 	}
 	wait("controller", func() bool {
-		resp, err := client.Get(base + "/healthz")
+		resp, err := client.Get(base + "/readyz")
 		if err != nil {
 			return false
 		}

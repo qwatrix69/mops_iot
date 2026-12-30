@@ -92,8 +92,8 @@ services:
     profiles: ["metrics"]
     depends_on:
       postgres: {condition: service_healthy}
-      iot-controller: {condition: service_started}
-      rule-engine: {condition: service_started}
+      iot-controller: {condition: service_healthy}
+      rule-engine: {condition: service_healthy}
     volumes:
       - ./deploy/monitoring/telegraf.conf:/etc/telegraf/telegraf.conf:ro
       - ./deploy/monitoring/simulator.sh:/etc/telegraf/simulator.sh:ro
@@ -125,8 +125,14 @@ services:
       MOPS_LOG_DIR: /logs
     command: ["-listen", ":8081", "-devices", "100", "-hz", "1", "-samples", "60", "-mode", "demo", "-metrics-grace", "5s"]
     ports: ["127.0.0.1:8081:8081"]
+    healthcheck:
+      test: ["CMD", "/probe", "8081/healthz"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
     depends_on:
-      iot-controller: {condition: service_started}
+      iot-controller: {condition: service_healthy}
       logs-init: {condition: service_completed_successfully}
   iot-controller:
     volumes: ["service-logs:/logs"]
@@ -138,6 +144,12 @@ services:
       MONGO_URI: mongodb://mongo:27017/?replicaSet=rs0
       AMQP_URL: amqp://mops:mops-local@rabbitmq:5672/
     ports: ["127.0.0.1:8080:8080"]
+    healthcheck:
+      test: ["CMD", "/probe", "8080/readyz"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
     depends_on:
       logs-init: {condition: service_completed_successfully}
       mongo: {condition: service_healthy}
@@ -152,6 +164,12 @@ services:
       AMQP_URL: amqp://mops:mops-local@rabbitmq:5672/
     volumes: ["./deploy/rules.toml:/app/deploy/rules.toml:ro", "service-logs:/logs"]
     ports: ["127.0.0.1:8082:8082"]
+    healthcheck:
+      test: ["CMD", "/probe", "8082/readyz"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
     depends_on:
       logs-init: {condition: service_completed_successfully}
       mongo: {condition: service_healthy}

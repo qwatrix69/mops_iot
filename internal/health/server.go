@@ -25,6 +25,19 @@ func Routes(service string) *http.ServeMux {
 	return mux
 }
 
+// Readiness is independent of liveness and never exposes dependency errors.
+func Readiness(mux *http.ServeMux, ready func(context.Context) bool) {
+	mux.HandleFunc("GET /readyz", func(w http.ResponseWriter, r *http.Request) {
+		ctx, cancel := context.WithTimeout(r.Context(), time.Second)
+		defer cancel()
+		if !ready(ctx) || ctx.Err() != nil {
+			http.Error(w, "not ready", http.StatusServiceUnavailable)
+			return
+		}
+		w.WriteHeader(http.StatusOK)
+	})
+}
+
 func Run(service, defaultAddr string) error {
 	addr := flag.String("listen", defaultAddr, "HTTP listen address")
 	flag.Parse()

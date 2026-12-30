@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"sync/atomic"
 	"time"
 
 	amqp "github.com/rabbitmq/amqp091-go"
@@ -22,9 +23,10 @@ type Evaluator interface {
 }
 
 type Consumer struct {
-	metrics *metrics.Registry
-	engine  Evaluator
-	schema  *jsonschema.Schema
+	connected atomic.Bool
+	metrics   *metrics.Registry
+	engine    Evaluator
+	schema    *jsonschema.Schema
 }
 
 func New(engine Evaluator) (*Consumer, error) {
@@ -34,6 +36,8 @@ func New(engine Evaluator) (*Consumer, error) {
 	}
 	return &Consumer{engine: engine, schema: s}, nil
 }
+
+func (c *Consumer) Connected() bool { return c.connected.Load() }
 
 func (c *Consumer) Observe(m *metrics.Registry) { c.metrics = m }
 func (c *Consumer) record(result string) {
@@ -93,6 +97,8 @@ func (c *Consumer) consume(ctx context.Context, url string) error {
 	if err != nil {
 		return err
 	}
+	c.connected.Store(true)
+	defer c.connected.Store(false)
 	slog.Info("consumer ready", "queue", Queue)
 	if c.metrics != nil {
 		c.metrics.Set("connected", 1)

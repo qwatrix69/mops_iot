@@ -111,7 +111,14 @@ func TestDelivery(t *testing.T) {
 		run, cancel := context.WithCancel(ctx)
 		done := make(chan struct{})
 		go func() { defer close(done); c.Run(run, url) }()
-		return func() { cancel(); <-done }
+		waitFor(t, "consumer ready", c.Connected)
+		return func() {
+			cancel()
+			<-done
+			if c.Connected() {
+				t.Error("disconnected consumer reports ready")
+			}
+		}
 	}
 	publish := func(n int) {
 		body := strings.Replace(sample, `"sequence":1`, fmt.Sprintf(`"sequence":%d`, n), 1)

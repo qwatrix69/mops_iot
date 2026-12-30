@@ -11,6 +11,7 @@ import (
 
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
+	"go.mongodb.org/mongo-driver/v2/mongo/readpref"
 
 	"github.com/qwatrix69/mops_iot/internal/env"
 	"github.com/qwatrix69/mops_iot/internal/health"
@@ -52,6 +53,9 @@ func run() error {
 		return err
 	}
 	mux := health.Routes("iot-controller")
+	health.Readiness(mux, func(ctx context.Context) bool {
+		return client.Ping(ctx, readpref.Primary()) == nil
+	})
 	m := metrics.Attach(mux, "iot-controller")
 	m.Init("relay", "published", "error")
 	mux.Handle("POST /v1/telemetry", observeHTTP(m, api))
