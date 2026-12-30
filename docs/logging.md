@@ -46,6 +46,8 @@ docker compose --profile simulation run --rm --build --no-deps data-simulator -d
 
 - `deviceId : "42" and sequence : 10` — десятый пакет устройства 42. Если прогонов было несколько, выберите нужное значение `packetId` и оставьте только этот фильтр.
 - `action : "rule.triggered" and deviceId : "42"` — сработавшие правила.
+- `action : "pending.stalled"` — старейший пакет ждёт не менее минуты. Проверьте `pending_packets` и номера в `rule_evaluations`.
+- `action : "pending.no_rules"` — восстановление не нашло правил для устройства и оставило записи в буфере.
 - `level : (WARN or ERROR)` — предупреждения и ошибки.
 
 | Сервис | Что подтверждает событие |

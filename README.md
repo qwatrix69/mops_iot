@@ -22,7 +22,7 @@ docker compose ps
 docker compose logs rule-engine
 ```
 
-Дождитесь сообщения `consumer ready`. [Проверка процесса](http://127.0.0.1:8082/healthz) сама по себе не подтверждает соединение с брокером. Остановка через `docker compose down` сохраняет именованные тома с данными.
+Флаг `--wait` дожидается проверок готовности. [Контроллер](http://127.0.0.1:8080/readyz) проверяет соединение с MongoDB, а [обработчик](http://127.0.0.1:8082/readyz) дополнительно ждёт активной подписки RabbitMQ. При недоступности зависимости `/readyz` возвращает 503. Проверка `/healthz` сообщает только о работе HTTP-сервера. Контроллер принимает данные и при отключённом брокере. Остановка через `docker compose down` сохраняет именованные тома с данными.
 
 | Компонент | Как подключиться с компьютера |
 | --- | --- |
@@ -102,9 +102,15 @@ docker compose run --rm --no-deps data-simulator -devices 10 -hz 2 -samples 30 -
 
 ```sh
 go version
-go vet ./...
-go test ./...
+go vet -tags integration ./...
+go test -count=1 ./...
 go build ./services/...
+```
+
+[GitHub Actions](.github/workflows/checks.yml) при push и pull request проверяет форматирование, зависимости, три конфигурации Compose, сборку, `go vet`, гонки, интеграцию и два сквозных сценария. Для локального запуска детектора гонок нужны cgo и совместимый компилятор C. Можно выполнить `go test -race -count=1 ./...` в Linux либо из PowerShell через Docker.
+
+```powershell
+docker run --rm --mount "type=bind,source=$($PWD.Path),target=/src,readonly" -w /src golang:1.27.5 go test -mod=readonly -race -count=1 ./...
 ```
 
 При работающих MongoDB и RabbitMQ запустите интеграционный тест с настройками Compose по умолчанию. Тест создаёт и удаляет собственную базу и виртуальный хост. Проверяет повторы, восстановление из буфера после перезапуска потребителя, обработку ошибочного события и откат транзакции.
@@ -135,8 +141,8 @@ go test -tags integration -timeout 6m -count=1 -run '^TestControllerToRules$' -v
 
 [EvaluatePacket](services/rule-engine/internal/application/engine.go) принимает проверенное показание. Состояние и оповещение сохраняются вместе для каждой пары «правило и устройство». При повторной доставке уже завершённые проверки пропускаются. Если отсутствует предыдущий номер, пакет попадает в буфер. После устранения пропуска обработчик разбирает буфер по порядку. Для явного повтора отложенной работы есть `ResumePending`.
 
-В [тестах](services/rule-engine/internal/application/engine_test.go) один экземпляр `memory.Store` реализует [три порта](services/rule-engine/internal/application/ports.go). Его можно передать в `application.NewEngine(store, store, store)`. Результат `Completed` означает завершение проверок, `Deferred` — ожидание пропущенного номера. При ошибке требуется повторная доставка. [Хранилище в памяти](services/rule-engine/internal/adapters/outbound/memory/store.go) теряет данные при завершении процесса. Для подтверждения сообщений брокеру потребуется устойчивое хранилище.
+В [тестах](services/rule-engine/internal/application/engine_test.go) один экземпляр `memory.Store` реализует [три порта](services/rule-engine/internal/application/ports.go). Его можно передать в `application.NewEngine(store, store, store)`. Результат `Completed` означает завершение проверок, `Deferred` — ожидание пропущенного номера. При ошибке требуется повторная доставка. [Хранилище в памяти](services/rule-engine/internal/adapters/outbound/memory/store.go) теряет данные при завершении процесса. Рабочий потребитель использует MongoDB и подтверждает доставку после сохранения результата или отложенного пакета.
 
 ## Границы кода
 
-В `internal/health` находится общая проверка процесса. Каждый сервис собирается из своего `cmd`. Предметные пакеты размещаются в `internal` соответствующего сервиса. Схема событий включается в бинарный файл при сборке. Зависимости зафиксированы в `go.mod` и `go.sum`.
+В `internal/health` находятся проверки процесса и готовности, в `internal/env` — чтение настроек окружения. Каждый сервис собирается из своего `cmd`. Предметные пакеты размещаются в `internal` соответствующего сервиса. Схема событий включается в бинарный файл при сборке. Зависимости зафиксированы в `go.mod` и `go.sum`.
