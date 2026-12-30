@@ -20,6 +20,7 @@ jobs:
           go mod verify
           docker compose --profile '*' config -q
           docker compose -f compose.yaml -f tests/e2e/compose.yaml --profile '*' config -q
+          docker compose -f compose.yaml -f deploy/demo.yaml --profile '*' config -q
       - name: Build, vet and test with the race detector
         run: |
           go build ./services/...

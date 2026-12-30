@@ -1,0 +1,16 @@
+# Compose 2.24.4+. Leave the main project's ports and data untouched.
+services:
+  mongo:
+    ports: !override ["127.0.0.1::27017"]
+  rabbitmq:
+    ports: !override ["127.0.0.1::15672"]
+  iot-controller:
+    ports: !override ["127.0.0.1::8080"]
+  rule-engine:
+    ports: !override ["127.0.0.1::8082"]
+  data-simulator:
+    ports: !reset []
+  grafana:
+    ports: !override ["127.0.0.1::3000"]
+  kibana:
+    ports: !override ["127.0.0.1::5601"]
